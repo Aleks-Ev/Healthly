@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Нужен для hot reload и отладки -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Только debug: разрешаем http:// к локальному API (10.0.2.2:5097 и IP компьютера в Wi-Fi).
+         Release-сборки ходят только по HTTPS (https://healthilyclub.com). -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>
