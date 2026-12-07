@@ -1,0 +1,39 @@
+name: healthly_mobile
+description: Healthly — mobile app for patients (Android first, Flutter).
+publish_to: 'none'
+version: 0.5.0+5
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # HTTP-клиент: interceptors для JWT и обновления токенов
+  dio: ^5.7.0
+  # Токены храним в зашифрованном хранилище (Android Keystore), не в SharedPreferences
+  flutter_secure_storage: ^9.2.2
+  # Состояние приложения (сессия, язык)
+  provider: ^6.1.2
+  # Шрифты сайта: Inter (текст) и Cormorant Garamond (заголовки)
+  google_fonts: ^6.2.1
+  # QR-код Healthly ID для лаборатории
+  qr_flutter: ^4.1.0
+  # Фото анализа с камеры / из галереи (сразу сжимаем до JPEG, сервер принимает до 10 МБ)
+  image_picker: ^1.1.2
+  # Выбор PDF-файла (в 11.x поменялся API — держимся 10.x)
+  file_picker: ^10.3.10
+  # Открыть скачанный PDF во внешнем просмотрщике
+  path_provider: ^2.1.5
+  open_filex: ^5.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
