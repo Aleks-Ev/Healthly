@@ -21,6 +21,8 @@ public class User
     public string? AccessCode { get; set; } // Необязательный код доступа (промо/партнёрский)
     public bool MarketingOptIn { get; set; } // Согласие на маркетинговые сообщения
     public DateTime? ConsentsAcceptedAt { get; set; } // Когда приняты Privacy Policy/Terms/Authorization
+    // Когда пользователь подтвердил e-mail по ссылке из письма (null — ещё не подтвердил). Сброс пароля по ссылке тоже подтверждает
+    public DateTime? EmailConfirmedAt { get; set; }
 
     // Защита от подбора пароля (Services/LoginLockout): неверные пароли подряд и до какого момента вход закрыт (UTC)
     public int FailedLoginCount { get; set; }

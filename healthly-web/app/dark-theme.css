@@ -1,0 +1,159 @@
+/* СГЕНЕРИРОВАНО scripts/generate-dark-theme.mjs (npm run theme:dark) — не править вручную.
+   Тёмные аналоги цветовых классов Tailwind, включаются классом .dark на <html> (lib/theme.tsx). */
+
+html.dark .accent-\[\#737f69\] { accent-color: hsl(93 9.5% 53.5%); }
+html.dark .bg-\[\#2a302b\] { background-color: hsl(130 4.0% 24.0%); }
+html.dark .bg-\[\#2a302b\]\/25 { background-color: hsl(130 4.0% 24.0% / 0.25); }
+html.dark .bg-\[\#465a4a\] { background-color: hsl(132 11.3% 28.9%); }
+html.dark .bg-\[\#72826c\] { background-color: hsl(104 8.3% 42.9%); }
+html.dark .bg-\[\#737f69\] { background-color: hsl(93 8.5% 41.9%); }
+html.dark .bg-\[\#9fb09a\] { background-color: hsl(106 11.0% 59.5%); }
+html.dark .bg-\[\#a4302a\] { background-color: hsl(3 53.3% 37.2%); }
+html.dark .bg-\[\#b39b7a\] { background-color: hsl(35 24.5% 54.3%); }
+html.dark .bg-\[\#cfdccb\]\/60 { background-color: hsl(106 8.8% 23.4% / 0.6); }
+html.dark .bg-\[\#dce8d8\] { background-color: hsl(105 11.6% 20.7%); }
+html.dark .bg-\[\#dfe8db\] { background-color: hsl(102 9.9% 20.4%); }
+html.dark .bg-\[\#e4ece5\] { background-color: hsl(127 7.8% 19.0%); }
+html.dark .bg-\[\#e8ece3\] { background-color: hsl(87 8.6% 19.1%); }
+html.dark .bg-\[\#eaeee5\] { background-color: hsl(87 9.4% 18.6%); }
+html.dark .bg-\[\#ebefe6\] { background-color: hsl(87 9.9% 18.4%); }
+html.dark .bg-\[\#eceee6\] { background-color: hsl(75 8.6% 18.5%); }
+html.dark .bg-\[\#eef0e9\] { background-color: hsl(77 8.5% 18.0%); }
+html.dark .bg-\[\#eef0ea\] { background-color: hsl(80 7.5% 17.9%); }
+html.dark .bg-\[\#eef2ea\] { background-color: hsl(90 10.6% 17.7%); }
+html.dark .bg-\[\#eef3eb\] { background-color: hsl(97 11.2% 17.5%); }
+html.dark .bg-\[\#f1e8d8\] { background-color: hsl(38 21.2% 19.7%); }
+html.dark .bg-\[\#f3ead8\] { background-color: hsl(40 23.8% 19.5%); }
+html.dark .bg-\[\#f3f6ef\] { background-color: hsl(86 12.6% 16.7%); }
+html.dark .bg-\[\#f6e6da\] { background-color: hsl(26 27.4% 19.0%); }
+html.dark .bg-\[\#f6ecd8\] { background-color: hsl(40 28.1% 19.2%); }
+html.dark .bg-\[\#f6f7f3\] { background-color: hsl(75 9.0% 16.2%); }
+html.dark .bg-\[\#f7f7f2\] { background-color: hsl(140 8.0% 8.5%); }
+html.dark .bg-\[\#f7f7f2\]\/70 { background-color: hsl(140 8.0% 8.5% / 0.7); }
+html.dark .bg-\[\#f7f7f2\]\/80 { background-color: hsl(140 8.0% 8.5% / 0.8); }
+html.dark .bg-\[\#f7f7f2\]\/85 { background-color: hsl(140 8.0% 8.5% / 0.85); }
+html.dark .bg-\[\#f8f2e6\] { background-color: hsl(40 25.3% 17.5%); }
+html.dark .bg-\[\#fafaf6\] { background-color: hsl(60 12.9% 15.5%); }
+html.dark .bg-\[\#fbf3ea\] { background-color: hsl(32 30.6% 16.7%); }
+html.dark .bg-\[\#fbf6ec\] { background-color: hsl(40 29.3% 16.5%); }
+html.dark .bg-\[\#fbfbf8\] { background-color: hsl(60 12.3% 15.2%); }
+html.dark .bg-\[\#fdfdf9\] { background-color: hsl(60 22.5% 14.9%); }
+html.dark .bg-amber-100 { background-color: hsl(48 43.4% 20.1%); }
+html.dark .bg-amber-50 { background-color: hsl(48 45.0% 16.2%); }
+html.dark .bg-amber-50\/60 { background-color: hsl(48 45.0% 16.2% / 0.6); }
+html.dark .bg-black\/40 { background-color: hsl(0 0.0% 24.0% / 0.4); }
+html.dark .bg-red-100 { background-color: hsl(0 42.0% 17.2%); }
+html.dark .bg-red-50 { background-color: hsl(0 38.6% 15.5%); }
+html.dark .bg-red-50\/30 { background-color: hsl(0 38.6% 15.5% / 0.3); }
+html.dark .bg-red-600 { background-color: hsl(0 65.0% 46.5%); }
+html.dark .bg-sky-100 { background-color: hsl(204 42.2% 17.5%); }
+html.dark .bg-violet-100 { background-color: hsl(251 41.1% 16.5%); }
+html.dark .bg-white { background-color: hsl(140 7.0% 12.5%); }
+html.dark .bg-white\/45 { background-color: hsl(140 7.0% 12.5% / 0.45); }
+html.dark .bg-white\/55 { background-color: hsl(140 7.0% 12.5% / 0.55); }
+html.dark .bg-white\/70 { background-color: hsl(140 7.0% 12.5% / 0.7); }
+html.dark .bg-white\/75 { background-color: hsl(140 7.0% 12.5% / 0.75); }
+html.dark .bg-white\/80 { background-color: hsl(140 7.0% 12.5% / 0.8); }
+html.dark .bg-white\/85 { background-color: hsl(140 7.0% 12.5% / 0.85); }
+html.dark .bg-white\/90 { background-color: hsl(140 7.0% 12.5% / 0.9); }
+html.dark .bg-white\/95 { background-color: hsl(140 7.0% 12.5% / 0.95); }
+html.dark .border-\[\#737f69\] { border-color: hsl(93 8.5% 45.5%); }
+html.dark .border-\[\#8d9a84\] { border-color: hsl(95 8.8% 56.1%); }
+html.dark .border-\[\#c9cdc2\] { border-color: hsl(82 4.0% 25.7%); }
+html.dark .border-\[\#cfd3c8\] { border-color: hsl(82 4.4% 24.8%); }
+html.dark .border-\[\#d5e0d1\] { border-color: hsl(104 7.8% 23.0%); }
+html.dark .border-\[\#dfe3d9\] { border-color: hsl(84 6.1% 22.2%); }
+html.dark .border-\[\#e1e7dc\] { border-color: hsl(93 7.5% 21.6%); }
+html.dark .border-\[\#e3e6dc\] { border-color: hsl(78 6.7% 21.7%); }
+html.dark .border-\[\#e3e6dd\] { border-color: hsl(80 6.1% 21.6%); }
+html.dark .border-\[\#e4e6df\] { border-color: hsl(77 4.9% 21.5%); }
+html.dark .border-\[\#e8ebe3\] { border-color: hsl(82 6.7% 20.8%); }
+html.dark .border-\[\#eadfc8\] { border-color: hsl(41 17.9% 23.0%); }
+html.dark .border-\[\#ebede6\] { border-color: hsl(77 6.5% 20.4%); }
+html.dark .border-\[\#ecd9c6\] { border-color: hsl(30 20.0% 23.0%); }
+html.dark .border-\[\#eceee7\] { border-color: hsl(77 6.8% 20.2%); }
+html.dark .border-\[\#eef0e9\] { border-color: hsl(77 7.6% 19.9%); }
+html.dark .border-red-300 { border-color: hsl(0 37.4% 24.3%); }
+html.dark .border-red-500 { border-color: hsl(0 75.8% 60.2%); }
+html.dark .border-slate-100 { border-color: hsl(210 16.0% 18.6%); }
+html.dark .border-slate-200 { border-color: hsl(214 12.7% 20.5%); }
+html.dark .border-white { border-color: hsl(140 6.0% 20.0%); }
+html.dark .border-white\/50 { border-color: hsl(140 6.0% 20.0% / 0.5); }
+html.dark .border-white\/60 { border-color: hsl(140 6.0% 20.0% / 0.6); }
+html.dark .border-white\/70 { border-color: hsl(140 6.0% 20.0% / 0.7); }
+html.dark .decoration-\[\#c9cdc2\] { text-decoration-color: hsl(82 9.9% 55.0%); }
+html.dark .divide-\[\#e1e7dc\] > :not(:last-child) { border-color: hsl(93 7.5% 21.6%); }
+html.dark .text-\[\#242b26\] { color: hsl(137 8.9% 90.4%); }
+html.dark .text-\[\#2a302b\] { color: hsl(130 6.7% 89.1%); }
+html.dark .text-\[\#2f3530\] { color: hsl(130 6.0% 87.8%); }
+html.dark .text-\[\#3a5235\] { color: hsl(110 21.5% 83.6%); }
+html.dark .text-\[\#3d5340\] { color: hsl(128 15.3% 82.5%); }
+html.dark .text-\[\#465049\] { color: hsl(138 6.7% 81.8%); }
+html.dark .text-\[\#4a524c\] { color: hsl(135 5.1% 81.0%); }
+html.dark .text-\[\#56634f\] { color: hsl(99 11.2% 78.4%); }
+html.dark .text-\[\#5b625b\] { color: hsl(120 3.7% 77.0%); }
+html.dark .text-\[\#5f6b57\] { color: hsl(96 10.3% 76.4%); }
+html.dark .text-\[\#6b5326\] { color: hsl(39 45.0% 82.4%); }
+html.dark .text-\[\#6b756e\] { color: hsl(138 4.5% 72.8%); }
+html.dark .text-\[\#6c736c\] { color: hsl(120 3.1% 72.9%); }
+html.dark .text-\[\#72826c\] { color: hsl(104 9.2% 71.1%); }
+html.dark .text-\[\#737f69\] { color: hsl(93 9.5% 71.8%); }
+html.dark .text-\[\#7a4a2a\] { color: hsl(24 45.0% 80.1%); }
+html.dark .text-\[\#7a5a22\] { color: hsl(38 45.0% 81.0%); }
+html.dark .text-\[\#8a4a23\] { color: hsl(23 45.0% 79.0%); }
+html.dark .text-\[\#8a918a\] { color: hsl(120 3.1% 65.6%); }
+html.dark .text-\[\#8e9890\] { color: hsl(132 4.6% 64.3%); }
+html.dark .text-\[\#9aa19a\] { color: hsl(120 3.6% 61.7%); }
+html.dark .text-\[\#9aa39b\] { color: hsl(127 4.7% 61.5%); }
+html.dark .text-amber-800 { color: hsl(23 45.0% 80.5%); }
+html.dark .text-emerald-600 { color: hsl(161 45.0% 81.2%); }
+html.dark .text-red-600 { color: hsl(0 45.0% 68.6%); }
+html.dark .text-red-700 { color: hsl(0 45.0% 74.1%); }
+html.dark .text-red-800 { color: hsl(0 45.0% 78.1%); }
+html.dark .text-sky-800 { color: hsl(201 45.0% 83.0%); }
+html.dark .text-slate-400 { color: hsl(215 20.2% 59.6%); }
+html.dark .text-slate-500 { color: hsl(215 16.3% 70.9%); }
+html.dark .text-slate-700 { color: hsl(215 25.0% 83.5%); }
+html.dark .text-slate-800 { color: hsl(217 32.6% 89.2%); }
+html.dark .text-slate-900 { color: hsl(222 45.0% 93.0%); }
+html.dark .text-violet-800 { color: hsl(263 45.0% 73.9%); }
+html.dark .text-white { color: hsl(0 0.0% 100.0%); }
+html.dark .focus-visible\:ring-\[\#737f69\]\/30:focus-visible { --tw-ring-color: hsl(93 9.5% 53.5% / 0.3); }
+html.dark .focus-within\:bg-white:focus-within { background-color: hsl(140 7.0% 12.5%); }
+html.dark .focus-within\:border-\[\#8d9a84\]:focus-within { border-color: hsl(95 8.8% 56.1%); }
+html.dark .focus-within\:ring-\[\#737f69\]\/10:focus-within { --tw-ring-color: hsl(93 9.5% 53.5% / 0.1); }
+html.dark .focus\:bg-white:focus { background-color: hsl(140 7.0% 12.5%); }
+html.dark .focus\:border-\[\#72826c\]:focus { border-color: hsl(104 8.3% 46.7%); }
+html.dark .focus\:border-\[\#8d9a84\]:focus { border-color: hsl(95 8.8% 56.1%); }
+html.dark .focus\:ring-\[\#737f69\]\/10:focus { --tw-ring-color: hsl(93 9.5% 53.5% / 0.1); }
+html.dark .has-focus-visible\:ring-\[\#737f69\]\/15:has(:focus-visible) { --tw-ring-color: hsl(93 9.5% 53.5% / 0.15); }
+html.dark .hover\:bg-\[\#5e6d59\]:hover { background-color: hsl(105 9.1% 35.7%); }
+html.dark .hover\:bg-\[\#5f6b57\]:hover { background-color: hsl(96 9.3% 35.0%); }
+html.dark .hover\:bg-\[\#ebefe6\]:hover { background-color: hsl(87 9.9% 18.4%); }
+html.dark .hover\:bg-\[\#eef0e9\]:hover { background-color: hsl(77 8.5% 18.0%); }
+html.dark .hover\:bg-\[\#f3f4ef\]:hover { background-color: hsl(72 8.3% 16.9%); }
+html.dark .hover\:bg-\[\#f6f7f2\]:hover { background-color: hsl(72 10.7% 16.3%); }
+html.dark .hover\:bg-\[\#f6f8f3\]:hover { background-color: hsl(84 11.8% 16.0%); }
+html.dark .hover\:bg-\[\#f8f0e2\]:hover { background-color: hsl(38 27.5% 17.9%); }
+html.dark .hover\:bg-\[\#fbfbf8\]:hover { background-color: hsl(60 12.3% 15.2%); }
+html.dark .hover\:bg-\[\#fffaf4\]:hover { background-color: hsl(33 45.0% 15.2%); }
+html.dark .hover\:bg-red-700:hover { background-color: hsl(0 66.3% 38.4%); }
+html.dark .hover\:bg-slate-100:hover { background-color: hsl(210 18.0% 16.2%); }
+html.dark .hover\:bg-white:hover { background-color: hsl(140 7.0% 12.5%); }
+html.dark .hover\:border-\[\#cfd4c7\]:hover { border-color: hsl(83 5.3% 24.8%); }
+html.dark .hover\:border-\[\#cfd6c9\]:hover { border-color: hsl(92 5.5% 24.5%); }
+html.dark .hover\:text-\[\#242b26\]:hover { color: hsl(137 8.9% 90.4%); }
+html.dark .hover\:text-\[\#2a302b\]:hover { color: hsl(130 6.7% 89.1%); }
+html.dark .hover\:text-\[\#2f3530\]:hover { color: hsl(130 6.0% 87.8%); }
+html.dark .hover\:text-\[\#3a5235\]:hover { color: hsl(110 21.5% 83.6%); }
+html.dark .hover\:text-\[\#5f6b57\]:hover { color: hsl(96 10.3% 76.4%); }
+html.dark .hover\:text-\[\#72826c\]:hover { color: hsl(104 9.2% 71.1%); }
+html.dark .peer:focus-visible ~ .peer-focus-visible\:ring-\[\#737f69\]\/15 { --tw-ring-color: hsl(93 9.5% 53.5% / 0.15); }
+html.dark .placeholder\:text-\[\#9aa19a\]::placeholder { color: hsl(120 3.6% 61.7%); }
+html.dark .placeholder\:text-\[\#a3aaa3\]::placeholder { color: hsl(120 4.0% 59.5%); }
+html.dark .target\:ring-\[\#737f69\]\/40:target { --tw-ring-color: hsl(93 9.5% 53.5% / 0.4); }
+
+@media (min-width: 40rem) {
+  html.dark .sm\:bg-white { background-color: hsl(140 7.0% 12.5%); }
+  html.dark .sm\:border-\[\#ebede6\] { border-color: hsl(77 6.5% 20.4%); }
+}

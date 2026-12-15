@@ -38,6 +38,7 @@ needed. Every change is visible in git history (who changed which value, when), 
 | `Source` | Where the values come from (guideline, textbook, lab) | `WHO 2011/2024 …` |
 | `ReviewedBy` | Name of the advisor who checked the row — **fill in when you approve it** | `Dr. A. Yılmaz` |
 | `ReviewedAt` | Date of the review, `YYYY-MM-DD` | `2026-11-15` |
+| `Description` | "What is this test and why" in plain English for patients, shown in the app and the PDF report. **No numbers, no diagnoses** — the ranges live only in `Min`/`Max`. Same text in every row of a test. Optional column | `The protein in red blood cells that carries oxygen…` |
 
 Rows of one test must not overlap: for any person (sex + age) at most one row may apply. `Any` overlaps with
 `Female` and `Male`, so a test has either one `Any` row or separate `Female` and `Male` rows for the same ages.

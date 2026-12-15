@@ -16,6 +16,7 @@ public static class RateLimiting
     public const string AiAnalysis = "ai-analysis";
     public const string PatientLookup = "patient-lookup";
     public const string AiChat = "ai-chat";
+    public const string EmailLinks = "email-links"; // «забыли пароль», повторное письмо подтверждения
 
     public const int ChatPerMinute = 10;
     public const int ChatPerHour = 30;
@@ -47,6 +48,8 @@ public static class RateLimiting
             };
 
             options.AddPolicy(Auth, context => FixedWindow(ByIp(context), permits: 20, TimeSpan.FromMinutes(1)));
+            // Письма — дорогой и заметный для получателя ресурс: 5 запросов за 15 минут с одного адреса
+            options.AddPolicy(EmailLinks, context => FixedWindow(ByIp(context), permits: 5, TimeSpan.FromMinutes(15)));
             options.AddPolicy(AiAnalysis, context => FixedWindow(ByUser(context), permits: 20, TimeSpan.FromHours(1)));
             options.AddPolicy(PatientLookup, context => FixedWindow(ByUser(context), permits: 30, TimeSpan.FromMinutes(1)));
             options.AddPolicy(AiChat, context => RateLimitPartition.Get(ByUser(context), _ => CreateChatLimiter()));

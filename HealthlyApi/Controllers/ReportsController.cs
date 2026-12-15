@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using HealthlyApi.Data;
 using HealthlyApi.Dtos;
 using HealthlyApi.Services;
+using HealthlyApi.Models;
 using HealthlyApi.Services.Care;
+using HealthlyApi.Services.Reports;
 
 namespace HealthlyApi.Controllers;
 
@@ -15,11 +17,13 @@ public class ReportsController : ControllerBase
 {
     private readonly AppDbContext _context;
     private readonly CareAccess _access;
+    private readonly AuditLog _audit;
 
-    public ReportsController(AppDbContext context, CareAccess access)
+    public ReportsController(AppDbContext context, CareAccess access, AuditLog audit)
     {
         _context = context;
         _access = access;
+        _audit = audit;
     }
 
     /// <summary>Get a user's health report</summary>
@@ -48,6 +52,50 @@ public class ReportsController : ControllerBase
             return Problem(detail: "User not found", statusCode: StatusCodes.Status404NotFound);
         }
 
+        return await BuildReportAsync(user);
+    }
+
+    /// <summary>Download the health report as PDF</summary>
+    /// <remarks>
+    /// A printable report for the patient or their doctor: profile, the latest value of every indicator with its reference range,
+    /// status and a short explanation, and small charts of how each indicator changed over time. Same access rules as the JSON report.
+    /// Every export is written to the audit log.
+    /// </remarks>
+    /// <response code="200">The PDF file (<c>application/pdf</c>).</response>
+    /// <response code="403">A patient requested another user's report.</response>
+    /// <response code="404">User not found.</response>
+    [HttpGet("/api/users/{userId:int}/report/pdf")]
+    [Produces("application/pdf")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetReportPdf(int userId)
+    {
+        if (!await _access.CanAccessUserAsync(User, userId))
+        {
+            return Forbid();
+        }
+
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null)
+        {
+            return Problem(detail: "User not found", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var report = await BuildReportAsync(user);
+        var trends = await BuildTrendsAsync(userId);
+        var pdf = HealthReportPdf.Generate(report, trends, DateTime.UtcNow);
+
+        _audit.Add(User, AuditActions.ReportExported, patientId: userId, details: "PDF report");
+        await _context.SaveChangesAsync();
+
+        var fileName = $"healthly-report-{DateTime.UtcNow:yyyy-MM-dd}.pdf";
+        return File(pdf, "application/pdf", fileName);
+    }
+
+    private async Task<UserReportResponse> BuildReportAsync(Models.User user)
+    {
+        var userId = user.Id;
         var documents = await _context.MedicalDocuments
             .AsNoTracking()
             .Where(d => d.UserId == userId)
@@ -57,6 +105,7 @@ public class ReportsController : ControllerBase
         var measurements = documents
             .SelectMany(d => d.TestResults.Select(r => (Result: r, Document: d)))
             .ToList();
+        var descriptions = await ReferenceDescriptions.LoadAsync(_context);
 
         // Группируем по названию показателя без учёта регистра и берём самое свежее измерение
         var indicators = measurements
@@ -73,7 +122,8 @@ public class ReportsController : ControllerBase
                     latest.Result.IsCritical,
                     latest.Document.UploadDate,
                     group.Count(),
-                    latest.Document.Id);
+                    latest.Document.Id,
+                    descriptions.For(latest.Result.TestName));
             })
             .OrderByDescending(i => i.IsCritical)
             .ThenByDescending(i => i.IsAbnormal)
@@ -114,11 +164,18 @@ public class ReportsController : ControllerBase
             return Problem(detail: "User not found", statusCode: StatusCodes.Status404NotFound);
         }
 
+        return await BuildTrendsAsync(userId);
+    }
+
+    private async Task<List<IndicatorTrend>> BuildTrendsAsync(int userId)
+    {
         var measurements = await _context.TestResults
             .AsNoTracking()
             .Where(r => r.MedicalDocument!.UserId == userId)
             .Select(r => new { r.TestName, r.Value, r.Unit, r.ReferenceRange, r.IsAbnormal, r.IsCritical, r.MedicalDocumentId, r.MedicalDocument!.UploadDate, r.Id })
             .ToListAsync();
+
+        var descriptions = await ReferenceDescriptions.LoadAsync(_context);
 
         // Нечисловые значения ("positive", "not detected") на графике не показать — пропускаем их
         var trends = measurements
@@ -137,7 +194,8 @@ public class ReportsController : ControllerBase
                     latest.ReferenceRange,
                     min,
                     max,
-                    points.Select(p => new TrendPoint(p.Measurement.MedicalDocumentId, p.Measurement.UploadDate, p.Number, p.Measurement.IsAbnormal, p.Measurement.IsCritical)).ToList());
+                    points.Select(p => new TrendPoint(p.Measurement.MedicalDocumentId, p.Measurement.UploadDate, p.Number, p.Measurement.IsAbnormal, p.Measurement.IsCritical)).ToList(),
+                    descriptions.For(latest.TestName));
             })
             .OrderByDescending(t => t.Points.Count)
             .ThenBy(t => t.TestName)

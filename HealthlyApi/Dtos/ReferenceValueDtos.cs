@@ -19,6 +19,7 @@ public record ReferenceValueResponse(
     string Category,
     string DoctorSpecialty,
     string Source,
+    string Description, // что это за анализ и зачем — простыми словами (для пациента)
     bool IsReviewed,
     string? ReviewedBy,
     DateOnly? ReviewedAt)
@@ -38,6 +39,7 @@ public record ReferenceValueResponse(
         value.Category,
         value.DoctorSpecialty,
         value.Source,
+        value.Description,
         !string.IsNullOrWhiteSpace(value.ReviewedBy),
         string.IsNullOrWhiteSpace(value.ReviewedBy) ? null : value.ReviewedBy,
         value.ReviewedAt);

@@ -43,6 +43,7 @@ const DEMO_TREND: IndicatorTrend = {
   referenceRange: '3.9-5.6',
   referenceMin: 3.9,
   referenceMax: 5.6,
+  description: '',
   points: [
     ['2026-01-15', 5.9, true],
     ['2026-03-12', 5.7, true],
@@ -117,7 +118,7 @@ export default function HealthTrends({ trends, onUpload, isUploading }: HealthTr
                 ))}
               </select>
               <svg viewBox="0 0 12 12" className="pointer-events-none absolute right-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2" aria-hidden>
-                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="#6c736c" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </label>
           )}
@@ -233,6 +234,8 @@ function TrendSummary({ trend }: { trend: IndicatorTrend }) {
             {delta === 0 ? 'No change' : `${delta > 0 ? '+' : '−'}${formatValue(Math.abs(delta))} ${trend.unit}`} since {formatDate(previous.measuredAt)}
           </div>
         )}
+        {/* «Что это и зачем» — из справочника норм */}
+        {trend.description && <p className="mt-3 max-w-xl text-xs leading-relaxed text-[#6b756e]">{trend.description}</p>}
       </div>
 
       {hasRange && (
@@ -316,7 +319,7 @@ function TrendChart({ trend }: { trend: IndicatorTrend }) {
               stroke={CHART_COLORS.bandEdge}
               strokeDasharray="4 4"
               ifOverflow="hidden"
-              label={{ value: 'Normal', position: 'insideTopRight', fill: '#7d8f78', fontSize: 10 }}
+              label={{ value: 'Normal', position: 'insideTopRight', fill: CHART_COLORS.lineSoft, fontSize: 10 }}
             />
           )}
           {trend.referenceMin !== null && (
@@ -325,7 +328,7 @@ function TrendChart({ trend }: { trend: IndicatorTrend }) {
               stroke={CHART_COLORS.bandEdge}
               strokeDasharray="4 4"
               ifOverflow="hidden"
-              label={trend.referenceMax === null ? { value: 'Normal', position: 'insideBottomRight', fill: '#7d8f78', fontSize: 10 } : undefined}
+              label={trend.referenceMax === null ? { value: 'Normal', position: 'insideBottomRight', fill: CHART_COLORS.lineSoft, fontSize: 10 } : undefined}
             />
           )}
           <XAxis

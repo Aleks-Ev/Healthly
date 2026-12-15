@@ -47,7 +47,7 @@ public static class ReferenceValuesCsv
             {
                 continue;
             }
-            string Field(string column) => Index(column) < fields.Count ? fields[Index(column)].Trim() : string.Empty;
+            string Field(string column) => Index(column) is var index && index >= 0 && index < fields.Count ? fields[index].Trim() : string.Empty;
             void Error(string message) => errors.Add($"line {line}: {message}");
 
             decimal? Number(string column)
@@ -83,6 +83,8 @@ public static class ReferenceValuesCsv
                 DoctorSpecialty = Field("Specialty"),
                 Source = Field("Source"),
                 ReviewedBy = Field("ReviewedBy"),
+                // Необязательная колонка: пояснение для пациента (старые файлы без неё тоже читаются)
+                Description = Field("Description"),
             };
             if (Field("ReviewedAt").Length > 0)
             {

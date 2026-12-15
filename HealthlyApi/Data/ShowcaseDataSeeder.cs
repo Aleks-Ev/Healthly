@@ -195,6 +195,7 @@ public static class ShowcaseDataSeeder
                     Weight = spec.Weight,
                     PhoneNumber = $"+90 53{index} {555 + index:000} {10 + index:00} {20 + index:00}",
                     ConsentsAcceptedAt = DateTime.UtcNow,
+                    EmailConfirmedAt = DateTime.UtcNow,
                     PatientCode = await PatientCodes.GenerateUniqueAsync(context),
                     CreatedAt = DateTime.UtcNow.AddMonths(-(spec.Visits * spec.IntervalMonths) - 1),
                 };
@@ -281,6 +282,7 @@ public static class ShowcaseDataSeeder
                         Gender = female ? Genders.Female : Genders.Male,
                         City = laboratory.City,
                         LaboratoryId = laboratory.Id,
+                        EmailConfirmedAt = DateTime.UtcNow,
                     };
                     user.PasswordHash = passwords.Hash(user, password);
                     context.Users.Add(user);
@@ -326,6 +328,7 @@ public static class ShowcaseDataSeeder
                         Bio = Bios[specialty],
                         Languages = Languages[n % Languages.Length],
                         AcceptingPatients = true,
+                        EmailConfirmedAt = DateTime.UtcNow,
                     };
                     doctor.PasswordHash = passwords.Hash(doctor, password);
                     context.Users.Add(doctor);

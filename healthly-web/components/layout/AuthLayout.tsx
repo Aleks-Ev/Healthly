@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { ArrowUpRight, ShieldCheck, Sparkles } from 'lucide-react';
 import Logo from './Logo';
 import LanguageSwitcher from '@/components/ui/LanguageSwitcher';
+import ThemeToggle from '@/components/ui/ThemeToggle';
 import { useI18n } from '@/lib/i18n';
 
 // Константа, а не new Date(): страница пререндерится (cacheComponents)
@@ -44,6 +45,7 @@ export default function AuthLayout({ title, subtitle, wide = false, children, be
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </span>
+          <ThemeToggle />
           <LanguageSwitcher />
         </div>
       </header>
@@ -60,7 +62,7 @@ export default function AuthLayout({ title, subtitle, wide = false, children, be
               {t.auth.badge}
             </span>
             <h1 className="mt-0 text-[32px] font-medium leading-tight tracking-[-0.02em] text-[#2a302b] sm:mt-5 sm:text-[42px]">{title}</h1>
-            <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[#6c736c] sm:text-base">{subtitle}</p>
+            {subtitle && <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[#6c736c] sm:text-base">{subtitle}</p>}
           </div>
 
           <div className="mt-8 sm:rounded-[28px] sm:border sm:border-[#ebede6] sm:bg-white sm:p-8 sm:shadow-[0_1px_2px_rgba(42,48,43,0.04),0_24px_48px_-28px_rgba(42,48,43,0.22)]">

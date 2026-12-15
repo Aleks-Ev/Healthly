@@ -26,6 +26,7 @@ public static class AuditActions
     public const string DocumentAnalyzed = "DocumentAnalyzed";
     public const string AnalysisConfirmed = "AnalysisConfirmed";
     public const string DocumentDeleted = "DocumentDeleted";
+    public const string ReportExported = "ReportExported"; // PDF-отчёт скачан (кто выгрузил медданные пациента)
 
     // Связи пациент ↔ врач / лаборатория (кто кому открыл или закрыл доступ — нужно для KVKK)
     public const string CareRequested = "CareRequested";

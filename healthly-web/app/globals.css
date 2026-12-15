@@ -1,10 +1,45 @@
 @import "tailwindcss";
+/* Тёмная тема: правила html.dark для цветовых классов (генерируется: npm run theme:dark) */
+@import "./dark-theme.css";
 
 /* Базовая палитра всего сайта — тёплый кремовый фон и оливковый акцент (как в макетах Figma).
-   Тёмной темы пока нет: макеты только светлые, поэтому prefers-color-scheme не переключаем. */
+   Тёмная тема — класс .dark на <html> (кнопка с луной, lib/theme.ts); системную настройку не берём,
+   по умолчанию светлая, как в макетах. --chart-* — цвета графиков (components/charts/primitives.tsx). */
 :root {
   --background: #f7f7f2;
   --foreground: #2a302b;
+  --chart-ink: #2a302b;
+  --chart-line: #4f6352;
+  --chart-line-soft: #9fb09a;
+  --chart-area: #7f9479;
+  --chart-track: #e7ebe3;
+  --chart-band: #dfe8db;
+  --chart-band-edge: #b9c8b3;
+  --chart-grid: #e9ece4;
+  --chart-axis: #9aa19a;
+  --chart-abnormal: #c0703f;
+  --chart-critical: #a4302a;
+  --chart-surface: #ffffff;
+  --chart-critical-zone: #f0dcd6;
+}
+
+html.dark {
+  color-scheme: dark;
+  --background: #141815;
+  --foreground: #e4e8e2;
+  --chart-ink: #e4e8e2;
+  --chart-line: #9fc09a;
+  --chart-line-soft: #6f846b;
+  --chart-area: #7fa279;
+  --chart-track: #2a312b;
+  --chart-band: #263a29;
+  --chart-band-edge: #3d5a40;
+  --chart-grid: #262c27;
+  --chart-axis: #8a948b;
+  --chart-abnormal: #e08b57;
+  --chart-critical: #f06a5f;
+  --chart-surface: #1e231f;
+  --chart-critical-zone: #4a2a26;
 }
 
 @theme inline {

@@ -50,6 +50,35 @@ builder.Services.AddScoped<HealthlyApi.Services.Care.Notifier>(); // уведо�
 builder.Services.AddSingleton<PasswordService>();
 builder.Services.AddSingleton<FileStorageService>();
 
+// Шифрование хранимых медданных (файлы + поля БД), см. Services/Security/DataCipher.cs.
+// Ключ — Encryption:Key (user-secrets / DATA_ENCRYPTION_KEY). В Production без ключа API не стартует:
+// лучше не запуститься, чем молча хранить медицинские данные открытыми. Локально без ключа — предупреждение
+var dataCipher = HealthlyApi.Services.Security.DataCipher.FromBase64(builder.Configuration["Encryption:Key"]);
+if (dataCipher == null && builder.Environment.IsProduction())
+{
+    throw new InvalidOperationException(
+        "Encryption:Key is required in Production. Generate one (openssl rand -base64 32) and set DATA_ENCRYPTION_KEY in .env. Keep a copy in a safe place: without it the data cannot be read.");
+}
+HealthlyApi.Services.Security.DataCipher.Configure(dataCipher);
+
+// Письма (подтверждение e-mail, сброс пароля): SMTP из секции Email, без Email:Smtp:Host — в лог. Отправка в фоне (EmailQueue)
+builder.Services.Configure<HealthlyApi.Services.Email.EmailOptions>(builder.Configuration.GetSection("Email"));
+var emailOptions = builder.Configuration.GetSection("Email").Get<HealthlyApi.Services.Email.EmailOptions>() ?? new HealthlyApi.Services.Email.EmailOptions();
+if (emailOptions.Smtp.IsConfigured)
+{
+    builder.Services.AddSingleton<HealthlyApi.Services.Email.IEmailSender, HealthlyApi.Services.Email.SmtpEmailSender>();
+}
+else
+{
+    builder.Services.AddSingleton<HealthlyApi.Services.Email.IEmailSender, HealthlyApi.Services.Email.LogEmailSender>();
+}
+builder.Services.AddSingleton<HealthlyApi.Services.Email.EmailQueue>();
+builder.Services.AddHostedService<HealthlyApi.Services.Email.EmailBackgroundService>();
+builder.Services.AddScoped<UserTokenService>();
+
+// PDF-отчёт (QuestPDF): бесплатная Community-лицензия — для проектов с оборотом до $1 млн в год
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 // ИИ-анализ документов: Gemini (основной) → Groq (резервный), переключение — FallbackAiDocumentProcessor.
 // Ключи — в user-secrets (Ai:Gemini:ApiKey, Ai:Groq:ApiKey), в Docker — GEMINI_API_KEY / GROQ_API_KEY в .env.
 // Используются только провайдеры с ключом; без ключей остаётся заглушка MockAiDocumentProcessor,

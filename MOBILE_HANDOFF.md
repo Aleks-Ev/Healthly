@@ -352,6 +352,27 @@ Request `{ "refreshToken": "..." }` → always `204`. Delete both tokens on the 
 of this device too). `newPassword` is 8–128 characters and must differ from the current one.
 A wrong current password returns **`400`** with `errors.CurrentPassword` — not `401`, so your refresh logic won't fire.
 
+### Forgot / reset password — `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`
+
+1. `POST /api/auth/forgot-password` `{ "email": "..." }` → **always `202`**, even for an unknown address (the API never
+   tells whether an account exists). The user gets an e-mail with a link `https://<site>/reset-password?token=...`
+   (valid **30 minutes**, one-time). At most one e-mail per minute per account; `429` after 5 requests in 15 minutes per IP.
+2. The link opens the **website** page that sets the new password. If the app wants its own screen, read `token` from
+   the link and call `POST /api/auth/reset-password` `{ "token": "...", "newPassword": "..." }` → `204`;
+   `400` = the link is invalid, expired or already used. After a reset **all sessions of the user are ended** — log in again.
+
+Add a "Forgot password?" link on the login screen that opens the website page `/forgot-password` or calls the endpoint.
+
+### E-mail confirmation — `POST /api/auth/confirm-email`, `POST /api/auth/resend-confirmation`
+
+- After registration the API sends a confirmation e-mail (link `https://<site>/verify-email?token=...`, valid 48 hours).
+- `user.emailConfirmed` (in login / `me` responses) is `false` until the link is opened. Show a small banner
+  "Please confirm your e-mail" with a **Send again** button → `POST /api/auth/resend-confirmation` (auth required):
+  `202` sent, `204` already confirmed, `429` sent less than a minute ago.
+- `POST /api/auth/confirm-email` `{ "token": "..." }` → `204` / `400` (for a deep link handled by the app).
+- Login is allowed without confirmation by default. If the server sets `Auth:RequireConfirmedEmail`, an unconfirmed
+  user gets **`403`** on login (a new link is e-mailed automatically) — show the `detail` text.
+
 ### Edit profile — `PUT /api/users/{id}`
 
 A full update: send all fields, even unchanged ones.
@@ -387,11 +408,21 @@ lab results depend on them (the AI analysis returns `patientDataNote` when they 
       "isAbnormal": false,
       "measuredAt": "2026-10-02T09:00:00Z",
       "measurementsCount": 4,
-      "documentId": 19
+      "documentId": 19,
+      "description": "Total cholesterol, a fat carried in the blood. High levels over many years increase the risk of heart disease and stroke."
     }
   ]
 }
 ```
+
+`description` — a plain-language "what is this test and why" text from the reference table (empty string when the test
+is not in the table). Show it under the test name (the website uses a "What is this test?" toggle). Trends have it too.
+
+### PDF report — `GET /api/users/{id}/report/pdf`
+
+Returns `application/pdf` (A4): profile, the latest value of every indicator with range, status and explanation,
+small charts of each indicator over time, disclaimer. Same access rules as the JSON report; every export is written
+to the audit log. Download it with the `Authorization` header and open it with the system viewer / share sheet.
 
 `indicators` holds the **latest** value of each test (grouped by name, case-insensitive). Out-of-range indicators come first.
 `abnormalCount` counts all out-of-range results, not indicators.

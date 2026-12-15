@@ -24,7 +24,8 @@ public record UserResponse(
     string Workplace,
     string Bio,
     string Languages,
-    bool AcceptingPatients);
+    bool AcceptingPatients,
+    bool EmailConfirmed);     // подтвердил e-mail по ссылке из письма (иначе сайт показывает напоминание)
 
 // POST /api/users — создание пользователя администратором
 public class CreateUserRequest
@@ -161,7 +162,8 @@ public static class UserMappings
         user.Workplace,
         user.Bio,
         user.Languages,
-        user.AcceptingPatients);
+        user.AcceptingPatients,
+        user.EmailConfirmedAt != null);
 
     // Профиль врача из запроса: null — оставить как есть
     public static void ApplyDoctorProfile(this User user, string? specialty, string? workplace, string? bio, string? languages, bool? acceptingPatients)

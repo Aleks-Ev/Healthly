@@ -16,10 +16,14 @@ import AnalysesSection from '@/components/landing/AnalysesSection';
 import PhilosophySection from '@/components/landing/PhilosophySection';
 import FaqSection from '@/components/landing/FaqSection';
 import ClosingSection from '@/components/landing/ClosingSection';
-import { DEFAULT_THEME, type ThemeColor } from '@/components/landing/theme';
+import { DARK_THEME, DEFAULT_THEME, type LandingTheme, type ThemeColor } from '@/components/landing/theme';
+import { useTheme } from '@/lib/theme';
 
 export default function HealthlyLanding() {
-  const [theme, setTheme] = useState(DEFAULT_THEME);
+  // Палитра = светлая или тёмная (кнопка с луной) + правки из панели подбора цветов
+  const { theme: mode } = useTheme();
+  const [overrides, setOverrides] = useState<Partial<LandingTheme>>({});
+  const theme: LandingTheme = { ...(mode === 'dark' ? DARK_THEME : DEFAULT_THEME), ...overrides };
   const [isThemePanelOpen, setIsThemePanelOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
@@ -38,7 +42,7 @@ export default function HealthlyLanding() {
   }, []);
 
   const handleColorChange = (key: ThemeColor, value: string) => {
-    setTheme((prev) => ({ ...prev, [key]: value }));
+    setOverrides((prev) => ({ ...prev, [key]: value }));
   };
 
   const openSearch = () => setIsSearchOpen(true);
@@ -54,7 +58,7 @@ export default function HealthlyLanding() {
         onToggle={() => setIsThemePanelOpen(!isThemePanelOpen)}
         onClose={() => setIsThemePanelOpen(false)}
         onColorChange={handleColorChange}
-        onReset={() => setTheme(DEFAULT_THEME)}
+        onReset={() => setOverrides({})}
       />
 
       <Navbar onOpenSearch={openSearch} />

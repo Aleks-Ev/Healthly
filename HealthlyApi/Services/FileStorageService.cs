@@ -1,8 +1,13 @@
+using HealthlyApi.Services.Security;
+
 namespace HealthlyApi.Services;
 
 // Хранит загруженные файлы на диске в папке Storage:UploadsPath (по умолчанию HealthlyApi/uploads, не в git).
 // В БД сохраняется только имя файла в хранилище — GUID + расширение, чтобы исключить
 // подмену пути (../) и конфликты одинаковых имён.
+// Если задан ключ шифрования (DataCipher.Current), файлы на диске хранятся зашифрованными (AES-256-GCM):
+// украденная папка uploads или резервная копия без ключа бесполезны. Чтение расшифровывает «на лету»;
+// старые незашифрованные файлы читаются как есть и дошифровываются при запуске (EncryptPlaintextFilesAsync).
 public class FileStorageService
 {
     public const long MaxFileSizeBytes = 10 * 1024 * 1024; // 10 МБ
@@ -32,19 +37,18 @@ public class FileStorageService
 
     public async Task<string> SaveAsync(IFormFile file, CancellationToken cancellationToken)
     {
-        var storedName = $"{Guid.NewGuid():N}{Path.GetExtension(file.FileName).ToLowerInvariant()}";
-
-        await using var stream = File.Create(GetFullPath(storedName));
-        await file.CopyToAsync(stream, cancellationToken);
-
-        return storedName;
+        await using var source = file.OpenReadStream();
+        using var buffer = new MemoryStream();
+        await source.CopyToAsync(buffer, cancellationToken);
+        return await SaveAsync(buffer.ToArray(), Path.GetExtension(file.FileName), cancellationToken);
     }
 
     // Сохранить готовые байты (демо-данные в DbInitializer); extension — ".pdf", ".png" и т.д.
     public async Task<string> SaveAsync(byte[] content, string extension, CancellationToken cancellationToken = default)
     {
         var storedName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
-        await File.WriteAllBytesAsync(GetFullPath(storedName), content, cancellationToken);
+        var bytes = DataCipher.Current is { } cipher ? cipher.EncryptFile(content) : content;
+        await File.WriteAllBytesAsync(GetFullPath(storedName), bytes, cancellationToken);
         return storedName;
     }
 
@@ -101,10 +105,50 @@ public class FileStorageService
         _ => false,
     };
 
+    // Содержимое файла (уже расшифрованное) или null, если файла нет. Файлы не больше 10 МБ — читаем в память
     public Stream? OpenRead(string storedName)
     {
         var fullPath = GetFullPath(storedName);
-        return File.Exists(fullPath) ? File.OpenRead(fullPath) : null;
+        if (!File.Exists(fullPath))
+        {
+            return null;
+        }
+        var bytes = File.ReadAllBytes(fullPath);
+        if (DataCipher.IsEncryptedFile(bytes))
+        {
+            var cipher = DataCipher.Current
+                ?? throw new InvalidOperationException("The file is encrypted, but Encryption:Key is not configured.");
+            bytes = cipher.DecryptFile(bytes);
+        }
+        return new MemoryStream(bytes, writable: false);
+    }
+
+    // Зашифровать файлы, сохранённые до включения шифрования (запускается при старте, если ключ задан).
+    // Пишем во временный файл и подменяем — при сбое посередине исходный файл не портится
+    public async Task<int> EncryptPlaintextFilesAsync(CancellationToken cancellationToken = default)
+    {
+        if (DataCipher.Current is not { } cipher)
+        {
+            return 0;
+        }
+        var count = 0;
+        foreach (var path in Directory.EnumerateFiles(_root))
+        {
+            if (path.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            var bytes = await File.ReadAllBytesAsync(path, cancellationToken);
+            if (DataCipher.IsEncryptedFile(bytes))
+            {
+                continue;
+            }
+            var temp = path + ".tmp";
+            await File.WriteAllBytesAsync(temp, cipher.EncryptFile(bytes), cancellationToken);
+            File.Move(temp, path, overwrite: true);
+            count++;
+        }
+        return count;
     }
 
     public void Delete(string storedName)

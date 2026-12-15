@@ -71,6 +71,40 @@ docker compose up -d --build
 > Порты 3000 и 5097 те же, что у способа Б: одновременно Docker и `dotnet run` / `npm run dev` не запустятся.
 > PostgreSQL в Docker — на порту **5433**, чтобы не мешать локальному PostgreSQL на 5432.
 
+### Ключ шифрования, письма, автотесты (Этап 9)
+
+**Ключ шифрования медданных** — `DATA_ENCRYPTION_KEY` в `.env` (локально без Docker — `dotnet user-secrets set
+"Encryption:Key" "<ключ>"`). Создать один раз: `openssl rand -base64 32`. Файлы анализов и значения анализов в базе
+шифруются этим ключом (AES-256-GCM).
+- ⚠️ **Сохраните копию ключа** в менеджере паролей. Потеряли ключ — медданные не прочитать никак.
+- Не меняйте ключ у базы, где уже есть данные: API не запустится с сообщением «does not match» — верните прежний ключ.
+- Локально без ключа всё работает, но без шифрования (в логе предупреждение). В Production ключ обязателен.
+
+**Письма** (подтверждение e-mail, «Забыли пароль?»). Без настроек письма не отправляются, а пишутся в лог API —
+ссылку можно взять оттуда: `docker compose logs api | grep reset-password`. Для настоящей отправки — в `.env`:
+
+| Переменная | Gmail |
+|---|---|
+| `SMTP_HOST` / `SMTP_PORT` | `smtp.gmail.com` / `587` |
+| `SMTP_USERNAME` | адрес Gmail |
+| `SMTP_PASSWORD` | «пароль приложения» (16 букв, Google-аккаунт → Безопасность → Пароли приложений; нужна 2FA) |
+| `SMTP_FROM` | `Healthly <адрес Gmail>` |
+
+`REQUIRE_CONFIRMED_EMAIL=true` — пускать в кабинет только с подтверждённым e-mail (включать, когда SMTP работает).
+
+**Автотесты интерфейса (Playwright)** — сайт должен быть запущен:
+```bash
+cd healthly-web
+npm run test:e2e                                         # против http://localhost:3000
+E2E_BASE_URL=http://localhost:3001 npm run test:e2e     # другой адрес
+E2E_EMAIL=... E2E_PASSWORD=... npm run test:e2e         # + тесты кабинета пациента (тестовый аккаунт с анализами)
+```
+Нужен установленный Google Chrome. Отчёт об ошибках — `healthly-web/playwright-report/index.html`.
+Тест «forgot password» может видеть «Too many requests» — это лимит 5 писем за 15 минут, он считается верным ответом.
+
+**Тёмная тема** включается кнопкой с луной. Добавили новые цвета в классы Tailwind — выполните `npm run theme:dark`
+и закоммитьте `app/dark-theme.css`.
+
 ### Способ Б — локально (.NET + свой PostgreSQL)
 
 **1. Создайте пустую базу** `healthly_db` в pgAdmin (или `createdb healthly_db`).
