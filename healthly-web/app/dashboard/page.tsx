@@ -46,7 +46,7 @@ function Dashboard() {
 
       {user.role === 'Patient' && <CareDecisionBanner />}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-6 items-start">
         <ProfileCard user={user} onEdit={() => setIsEditing(true)} onChangePassword={() => setIsChangingPassword(true)} />
         <PatientRecords userId={user.id} />
       </div>

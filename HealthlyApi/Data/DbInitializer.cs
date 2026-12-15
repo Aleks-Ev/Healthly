@@ -10,6 +10,7 @@ namespace HealthlyApi.Data;
 // 1. Database:MigrateOnStartup = true → применить миграции (включено в Docker; локально — dotnet ef database update).
 // 2. Во всех окружениях: администратор из SeedAdmin:Email / SeedAdmin:Password (user-secrets, в Docker — .env),
 //    если его ещё нет. Так у публичного демо-сервера (Production, без демо-аккаунтов) появляется первый админ.
+//    ShowcaseData:Enabled + ShowcaseData:Password → витринные врачи, лаборатории и пациенты с историей (ShowcaseDataSeeder).
 // 3. Только в Development:
 //    - DemoData:Enabled = true → три демо-аккаунта с историей анализов за последние 6 месяцев
 //      (глюкоза, холестерин, гемоглобин), чтобы графики Health Trends сразу показывали динамику.
@@ -69,6 +70,20 @@ public static class DbInitializer
 
         var passwords = services.GetRequiredService<PasswordService>();
         await SeedAdminFromSecretsAsync(app, context, passwords);
+
+        // Витринные данные для показа проекта (в любом окружении, только если явно включены) — см. ShowcaseDataSeeder
+        if (app.Configuration.GetValue<bool>("ShowcaseData:Enabled"))
+        {
+            var showcasePassword = app.Configuration["ShowcaseData:Password"];
+            if (string.IsNullOrWhiteSpace(showcasePassword) || showcasePassword.Length < 8)
+            {
+                app.Logger.LogWarning("ShowcaseData:Enabled is true, but ShowcaseData:Password is missing or shorter than 8 characters; showcase data skipped");
+            }
+            else
+            {
+                await ShowcaseDataSeeder.SeedAsync(app.Logger, context, passwords, services.GetRequiredService<FileStorageService>(), showcasePassword);
+            }
+        }
 
         if (!app.Environment.IsDevelopment())
         {

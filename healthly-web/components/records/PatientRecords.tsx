@@ -92,7 +92,7 @@ export default function PatientRecords({ userId }: { userId: number }) {
     .map((indicator) => ({ testName: indicator.testName, value: indicator.latestValue, unit: indicator.unit }));
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <CriticalBanner items={criticalItems} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

@@ -86,8 +86,13 @@ export default function HealthTrends({ trends, onUpload, isUploading }: HealthTr
     return <TrendsEmptyState singlePointCount={trends.length} onUpload={onUpload} isUploading={isUploading} />;
   }
 
-  // Если выбранный показатель пропал (например, удалили документ) — берём первый
-  const selected = chartable.find((trend) => trend.testName === selectedName) ?? chartable[0];
+  // По умолчанию (или если выбранный показатель пропал, например удалили документ) — самый важный:
+  // последнее значение вне нормы, затем были отклонения в прошлом, затем первый по списку
+  const selected =
+    chartable.find((trend) => trend.testName === selectedName) ??
+    chartable.find((trend) => trend.points[trend.points.length - 1].isAbnormal) ??
+    chartable.find((trend) => trend.points.some((point) => point.isAbnormal)) ??
+    chartable[0];
 
   // Период, в котором осталось меньше двух точек, недоступен; выбранный «пустой» период → All time
   const availablePeriods = PERIODS.filter((option) => pointsInPeriod(selected, option.months).length >= 2);
@@ -214,7 +219,7 @@ function TrendSummary({ trend }: { trend: IndicatorTrend }) {
   const hasRange = trend.referenceMin !== null || trend.referenceMax !== null;
 
   return (
-    <div className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-[1fr_minmax(200px,260px)] sm:items-end">
+    <div className="mb-5 grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(200px,260px)] sm:items-end">
       <div className="min-w-0">
         <div className="text-xs text-[#6b756e]">{trend.testName} · latest</div>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">

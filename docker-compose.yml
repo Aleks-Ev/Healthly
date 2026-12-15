@@ -52,6 +52,9 @@ services:
       # Первый администратор (создаётся, если такого email ещё нет; в Production — единственный способ его получить)
       SeedAdmin__Email: ${SEED_ADMIN_EMAIL:-}
       SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-}
+      # Витринные данные для показа (врачи, лаборатории, пациенты с историей; e-mail @demo.healthly.com, один пароль)
+      ShowcaseData__Enabled: ${SHOWCASE_DATA:-false}
+      ShowcaseData__Password: ${SHOWCASE_PASSWORD:-}
       Storage__UploadsPath: /app/uploads
       # Ключи ИИ (необязательны): без них анализ документов работает как заглушка (isMock: true)
       Ai__Gemini__ApiKey: ${GEMINI_API_KEY:-}
