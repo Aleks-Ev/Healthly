@@ -30,6 +30,8 @@ export interface User {
   bio: string;
   languages: string;
   acceptingPatients: boolean;
+  // false — пользователь ещё не перешёл по ссылке из письма (на сайте показывается напоминание)
+  emailConfirmed: boolean;
 }
 
 // Ответ входа, регистрации и POST /api/auth/refresh
@@ -66,6 +68,12 @@ export interface RegisterRequest {
 }
 
 // PUT /api/auth/me/password
+// Восстановление пароля и подтверждение e-mail: токен приходит в ссылке из письма
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
 export interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;
@@ -217,6 +225,8 @@ export interface ReportIndicator {
   measuredAt: string;
   measurementsCount: number;
   documentId: number;
+  // «Что это и зачем» простыми словами (из справочника норм); пустая строка — показателя нет в справочнике
+  description: string;
 }
 
 export interface UserReport {
@@ -244,6 +254,7 @@ export interface IndicatorTrend {
   referenceMin: number | null;
   referenceMax: number | null;
   points: TrendPoint[];
+  description: string;
 }
 
 // --- Лаборатории и рабочее место сотрудника (LabStaff) ---
@@ -326,6 +337,7 @@ export interface ReferenceValue {
   category: string;
   doctorSpecialty: string;
   source: string;
+  description: string;
   // false — черновик: медсоветник ещё не проверил строку
   isReviewed: boolean;
   reviewedBy: string | null;

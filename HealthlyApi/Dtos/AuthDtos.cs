@@ -87,3 +87,27 @@ public record AuthResponse(
     string? RefreshToken,
     DateTime RefreshTokenExpiresAt,
     UserResponse User);
+
+// POST /api/auth/forgot-password
+public class ForgotPasswordRequest
+{
+    [Required, EmailAddress, MaxLength(256)]
+    public string Email { get; set; } = string.Empty;
+}
+
+// POST /api/auth/reset-password — токен из ссылки в письме и новый пароль
+public class ResetPasswordRequest
+{
+    [Required, MaxLength(200)]
+    public string Token { get; set; } = string.Empty;
+
+    [Required, MinLength(8), MaxLength(128)]
+    public string NewPassword { get; set; } = string.Empty;
+}
+
+// POST /api/auth/confirm-email — токен из ссылки в письме
+public class ConfirmEmailRequest
+{
+    [Required, MaxLength(200)]
+    public string Token { get; set; } = string.Empty;
+}

@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using HealthlyApi.Models;
 using HealthlyApi.Services.Ai;
+using HealthlyApi.Services.Security;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace HealthlyApi.Data;
 
@@ -21,6 +23,13 @@ public class AppDbContext : DbContext
     public DbSet<CareConnection> CareConnections => Set<CareConnection>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<UserToken> UserTokens => Set<UserToken>();
+
+    // Шифрование чувствительных полей (DataCipher): в базе — "enc1:…", в коде — обычный текст.
+    // По таким полям нельзя искать и сортировать в SQL — поэтому шифруются только значения, а не названия показателей.
+    // Длины колонок рассчитаны на шифротекст: "enc1:" + Base64(28 байт служебных + текст) ≈ 4/3 текста + 45 символов
+    private static readonly ValueConverter<string, string> Encrypted =
+        new(value => DataCipher.Protect(value), value => DataCipher.Unprotect(value));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -31,7 +40,8 @@ public class AppDbContext : DbContext
             user.Property(u => u.FullName).HasMaxLength(200);
             user.Property(u => u.Role).HasMaxLength(20);
             user.Property(u => u.Gender).HasMaxLength(50);
-            user.Property(u => u.PhoneNumber).HasMaxLength(20);
+            user.Property(u => u.PhoneNumber).HasMaxLength(100).HasConversion(Encrypted);
+            user.Property(u => u.EmailConfirmedAt);
             user.Property(u => u.City).HasMaxLength(50);
             user.Property(u => u.AccessCode).HasMaxLength(50);
         });
@@ -71,6 +81,7 @@ public class AppDbContext : DbContext
             value.Property(v => v.DoctorSpecialty).HasMaxLength(100);
             value.Property(v => v.Source).HasMaxLength(300);
             value.Property(v => v.ReviewedBy).HasMaxLength(100);
+            value.Property(v => v.Description).HasMaxLength(1000);
             // Строки не создаются миграцией: их при каждом запуске синхронизирует DbInitializer
             // из Data/reference-values.csv (файл правят врачи-консультанты, см. Data/REFERENCE_VALUES.md)
         });
@@ -78,7 +89,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<TestResult>(result =>
         {
             result.Property(r => r.TestName).HasMaxLength(100);
-            result.Property(r => r.Value).HasMaxLength(50);
+            result.Property(r => r.Value).HasMaxLength(200).HasConversion(Encrypted);
             result.Property(r => r.Unit).HasMaxLength(30);
             result.Property(r => r.ReferenceRange).HasMaxLength(50);
         });
@@ -141,7 +152,7 @@ public class AppDbContext : DbContext
             message.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
             message.HasIndex(m => new { m.UserId, m.CreatedAt });
             message.Property(m => m.Role).HasMaxLength(20);
-            message.Property(m => m.Content).HasMaxLength(8000);
+            message.Property(m => m.Content).HasMaxLength(12000).HasConversion(Encrypted);
         });
 
         modelBuilder.Entity<Notification>(notification =>
@@ -159,6 +170,16 @@ public class AppDbContext : DbContext
         {
             document.HasIndex(d => d.LaboratoryId);
             document.HasOne(d => d.Laboratory).WithMany().HasForeignKey(d => d.LaboratoryId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // Одноразовые ссылки из писем (подтверждение e-mail, сброс пароля): хранится только SHA-256 хеш токена
+        modelBuilder.Entity<UserToken>(token =>
+        {
+            token.HasIndex(t => t.TokenHash).IsUnique();
+            token.HasIndex(t => new { t.UserId, t.Purpose });
+            token.Property(t => t.TokenHash).HasMaxLength(64);
+            token.Property(t => t.Purpose).HasMaxLength(30);
+            token.HasOne(t => t.User).WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<AuditEvent>(audit =>
@@ -180,12 +201,15 @@ public class AppDbContext : DbContext
                 .HasForeignKey<DocumentAnalysis>(a => a.MedicalDocumentId)
                 .OnDelete(DeleteBehavior.Cascade);
             analysis.Property(a => a.Model).HasMaxLength(100);
-            // Показатели от ИИ — одним jsonb-полем: это снимок ответа модели, отдельная таблица не нужна
+            analysis.Property(a => a.Summary).HasConversion(Encrypted);
+            analysis.Property(a => a.AnonymizedText).HasConversion(Encrypted);
+            // Показатели от ИИ — одним полем (JSON, зашифрованный целиком): это снимок ответа модели, отдельная таблица не нужна.
+            // Колонка text, а не jsonb: зашифрованный JSON — уже не JSON
             analysis.Property(a => a.Indicators)
-                .HasColumnType("jsonb")
+                .HasColumnType("text")
                 .HasConversion(
-                    indicators => JsonSerializer.Serialize(indicators, JsonOptions),
-                    json => JsonSerializer.Deserialize<List<AiExtractedIndicator>>(json, JsonOptions) ?? new List<AiExtractedIndicator>(),
+                    indicators => DataCipher.Protect(JsonSerializer.Serialize(indicators, JsonOptions)),
+                    json => JsonSerializer.Deserialize<List<AiExtractedIndicator>>(DataCipher.Unprotect(json), JsonOptions) ?? new List<AiExtractedIndicator>(),
                     new ValueComparer<List<AiExtractedIndicator>>(
                         (a, b) => a!.SequenceEqual(b!),
                         list => list.Aggregate(0, (hash, item) => HashCode.Combine(hash, item.GetHashCode())),

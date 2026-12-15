@@ -39,7 +39,7 @@ export default function UserDetails() {
       {user && (
         <>
           <h1 className="text-2xl sm:text-3xl font-semibold">{user.fullName}</h1>
-          <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-6 items-start">
             <ProfileCard user={user} onEdit={isAdmin ? () => setIsEditing(true) : undefined} />
             <PatientRecords userId={user.id} />
           </div>

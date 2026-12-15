@@ -5,7 +5,7 @@
 
 import { useCallback, useRef, useState, type ChangeEvent } from 'react';
 import Link from 'next/link';
-import { Download, FileText, Trash2, Upload } from 'lucide-react';
+import { Download, FileDown, FileText, Info, Trash2, Upload } from 'lucide-react';
 import Card, { EmptyState, LoadingState } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
@@ -17,6 +17,7 @@ import { documentsApi, getErrorMessage, usersApi } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatDate, formatFileSize } from '@/lib/format';
 import { useApiData } from '@/lib/useApiData';
+import { useI18n } from '@/lib/i18n';
 import type { MedicalDocument } from '@/types/api';
 
 const ACCEPTED_FILES = '.pdf,.png,.jpg,.jpeg';
@@ -27,6 +28,21 @@ export default function PatientRecords({ userId }: { userId: number }) {
   const [isUploading, setIsUploading] = useState(false);
   const [documentToDelete, setDocumentToDelete] = useState<MedicalDocument | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const [isExporting, setIsExporting] = useState(false);
+  const { t } = useI18n();
+
+  // PDF-отчёт (профиль, последние значения с пояснениями, мини-графики) — для печати или врача
+  const handleExportPdf = async () => {
+    setActionError(null);
+    setIsExporting(true);
+    try {
+      await usersApi.downloadReportPdf(userId);
+    } catch (err) {
+      setActionError(getErrorMessage(err));
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   // Удалять документ может владелец или Admin (так же проверяет API)
   const canDelete = user?.id === userId || hasRole('Admin');
@@ -92,8 +108,15 @@ export default function PatientRecords({ userId }: { userId: number }) {
     .map((indicator) => ({ testName: indicator.testName, value: indicator.latestValue, unit: indicator.unit }));
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <CriticalBanner items={criticalItems} />
+
+      <div className="flex justify-end">
+        <Button variant="secondary" size="sm" onClick={handleExportPdf} isLoading={isExporting}>
+          {!isExporting && <FileDown className="w-3.5 h-3.5" />}
+          {isExporting ? t.report.preparing : t.report.downloadPdf}
+        </Button>
+      </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {stats.map((stat) => (
@@ -129,6 +152,15 @@ export default function PatientRecords({ userId }: { userId: number }) {
                   >
                     <td className="px-5 sm:px-6 py-3 font-medium">
                       <Link href={`/documents/${indicator.documentId}`} className="hover:text-[#72826c]">{indicator.testName}</Link>
+                      {indicator.description && (
+                        <details className="group mt-1 max-w-md font-normal">
+                          <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs text-[#72826c] hover:text-[#3a5235] [&::-webkit-details-marker]:hidden">
+                            <Info className="h-3 w-3" />
+                            {t.report.whatIsIt}
+                          </summary>
+                          <p className="mt-1 text-xs leading-relaxed text-[#6b756e]">{indicator.description}</p>
+                        </details>
+                      )}
                     </td>
                     <td className="px-3 py-3">{indicator.latestValue} <span className="text-[#6b756e]">{indicator.unit}</span></td>
                     <td className="px-3 py-3 text-[#6b756e]">{indicator.referenceRange || '—'}</td>

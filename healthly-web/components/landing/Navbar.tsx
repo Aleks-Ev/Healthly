@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { Menu, Search, X } from 'lucide-react';
 import Logo from '@/components/layout/Logo';
 import LanguageSwitcher from '@/components/ui/LanguageSwitcher';
+import ThemeToggle from '@/components/ui/ThemeToggle';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 
@@ -57,6 +58,7 @@ export default function Navbar({ onOpenSearch }: { onOpenSearch: () => void }) {
               <Search className="h-[18px] w-[18px]" />
             </button>
 
+            <ThemeToggle />
             <LanguageSwitcher className="hidden sm:block" />
 
             {user ? (

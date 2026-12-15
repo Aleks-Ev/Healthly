@@ -133,7 +133,8 @@ function ReferenceValuesBrowser() {
                 {items.map((row) => (
                   <tr key={row.id} className="border-b border-[#e1e7dc] align-top last:border-0">
                     <td className="px-5 py-3 sm:px-6">
-                      <div className="font-medium">{row.metricName}</div>
+                      <div className="font-medium" title={row.description || undefined}>{row.metricName}</div>
+                      {row.description && <div className="mt-0.5 max-w-[260px] text-xs leading-relaxed text-[#6b756e] line-clamp-2" title={row.description}>{row.description}</div>}
                       {row.aliases.length > 0 && <div className="mt-0.5 max-w-[220px] text-xs text-[#8e9890]">{r.aliases}: {row.aliases.join(', ')}</div>}
                       {row.doctorSpecialty && <div className="mt-0.5 text-xs text-[#8e9890]">{r.specialty}: {row.doctorSpecialty}</div>}
                     </td>
@@ -168,6 +169,7 @@ function ReferenceValuesBrowser() {
                   </div>
                   <StatusCell row={row} />
                 </div>
+                {row.description && <p className="text-xs leading-relaxed text-[#6b756e]">{row.description}</p>}
                 <NormalCell row={row} />
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#6b756e]">
                   <span>{r.critical}: <CriticalCell row={row} /></span>

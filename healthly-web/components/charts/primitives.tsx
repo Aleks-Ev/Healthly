@@ -4,19 +4,22 @@
 //   RangeScale — медицинская шкала: зона нормы, критические края и маркер значения.
 // Цвета спокойные: шалфей для нормы, тёплая терракота для отклонения, глубокий красный — только для критического.
 
+// Значения — CSS-переменные (app/globals.css): в тёмной теме графики меняют цвета без перерисовки.
+// var() работает и в style, и в SVG-атрибутах (stroke, fill, stopColor)
 export const CHART_COLORS = {
-  ink: '#2a302b',
-  line: '#4f6352',       // основная линия — глубокий шалфей, а не «системный» синий
-  lineSoft: '#9fb09a',
-  area: '#7f9479',       // заливка под линией (через градиент с прозрачностью)
-  track: '#e7ebe3',      // фон шкал
-  band: '#dfe8db',       // зона нормы
-  bandEdge: '#b9c8b3',
-  grid: '#e9ece4',
-  axis: '#9aa19a',
-  abnormal: '#c0703f',   // вне нормы — терракота (заметно, но без тревожного «алого»)
-  critical: '#a4302a',   // критическое — глубокий красный
-  surface: '#ffffff',
+  ink: 'var(--chart-ink)',
+  line: 'var(--chart-line)',           // основная линия — глубокий шалфей, а не «системный» синий
+  lineSoft: 'var(--chart-line-soft)',
+  area: 'var(--chart-area)',           // заливка под линией (через градиент с прозрачностью)
+  track: 'var(--chart-track)',         // фон шкал
+  band: 'var(--chart-band)',           // зона нормы
+  bandEdge: 'var(--chart-band-edge)',
+  grid: 'var(--chart-grid)',
+  axis: 'var(--chart-axis)',
+  abnormal: 'var(--chart-abnormal)',   // вне нормы — терракота (заметно, но без тревожного «алого»)
+  critical: 'var(--chart-critical)',   // критическое — глубокий красный
+  surface: 'var(--chart-surface)',
+  criticalZone: 'var(--chart-critical-zone)',
 };
 
 type Point = { x: number; y: number };
@@ -118,10 +121,10 @@ export function RangeScale({ value, min, max, criticalLow, criticalHigh, isAbnor
     <div className={`relative h-3 ${className}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
       <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full" style={{ backgroundColor: CHART_COLORS.track }} />
       {criticalLow !== null && criticalLow !== undefined && (
-        <div className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-l-full" style={{ left: 0, width: `${toPercent(criticalLow)}%`, backgroundColor: '#f0dcd6' }} />
+        <div className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-l-full" style={{ left: 0, width: `${toPercent(criticalLow)}%`, backgroundColor: CHART_COLORS.criticalZone }} />
       )}
       {criticalHigh !== null && criticalHigh !== undefined && (
-        <div className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-r-full" style={{ left: `${toPercent(criticalHigh)}%`, right: 0, backgroundColor: '#f0dcd6' }} />
+        <div className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-r-full" style={{ left: `${toPercent(criticalHigh)}%`, right: 0, backgroundColor: CHART_COLORS.criticalZone }} />
       )}
       <div
         className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full"

@@ -1,5 +1,5 @@
-// Декоративная графика лендинга: оливковые веточки (как в мобильном макете Figma) и сцена «рассвет над холмами»
-// для первого экрана вместо фотографии. Чистый SVG — без картинок, чётко на любом экране.
+// Декоративная графика лендинга: оливковые веточки (как в мобильном макете Figma).
+// Чистый SVG — без картинок, чётко на любом экране.
 
 interface BranchProps {
   className?: string;
@@ -57,49 +57,5 @@ export function BranchPair({ className = '' }: { className?: string }) {
       <span className="absolute right-[30%] top-[38%] h-1.5 w-1.5 rounded-full bg-[#b39b7a]" />
       <OliveBranch className="h-36 w-auto rotate-12" flip colors={['#7f9279', '#4c604f']} />
     </div>
-  );
-}
-
-// Сцена для первого экрана: тёплое небо, солнце, мягкие холмы и веточка на переднем плане
-export function SunriseScene({ className = '' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 600 640" preserveAspectRatio="xMidYMid slice" className={className} aria-hidden>
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#efe6d6" />
-          <stop offset="0.45" stopColor="#f3dcb6" />
-          <stop offset="0.75" stopColor="#e9d3ae" />
-          <stop offset="1" stopColor="#dfe3d2" />
-        </linearGradient>
-        <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#fff6e3" />
-          <stop offset="0.35" stopColor="#f8deaa" stopOpacity="0.95" />
-          <stop offset="1" stopColor="#f3d29a" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#c9cdb6" />
-          <stop offset="1" stopColor="#b7bea6" />
-        </linearGradient>
-        <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#a5b096" />
-          <stop offset="1" stopColor="#8e9c82" />
-        </linearGradient>
-        <linearGradient id="hillNear" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7d8d72" />
-          <stop offset="1" stopColor="#5f6f58" />
-        </linearGradient>
-      </defs>
-
-      <rect width="600" height="640" fill="url(#sky)" />
-      <circle cx="380" cy="330" r="190" fill="url(#sun)" />
-      <circle cx="380" cy="330" r="46" fill="#fff4dc" opacity="0.9" />
-
-      <path d="M0 400 C 110 350, 210 380, 300 360 S 480 320, 600 350 V640 H0Z" fill="url(#hillFar)" opacity="0.9" />
-      <path d="M0 460 C 120 420, 230 470, 340 440 S 520 400, 600 430 V640 H0Z" fill="url(#hillMid)" />
-      <path d="M0 540 C 140 500, 260 540, 380 520 S 540 490, 600 510 V640 H0Z" fill="url(#hillNear)" />
-
-      {/* Тонкая «линия пульса» на горизонте — отсылка к медицине, почти незаметная */}
-      <path d="M40 470 H190 l12 -22 l14 40 l12 -18 H330" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }

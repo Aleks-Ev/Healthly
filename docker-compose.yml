@@ -52,7 +52,22 @@ services:
       # Первый администратор (создаётся, если такого email ещё нет; в Production — единственный способ его получить)
       SeedAdmin__Email: ${SEED_ADMIN_EMAIL:-}
       SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:-}
+      # Витринные данные для показа (врачи, лаборатории, пациенты с историей; e-mail @demo.healthly.com, один пароль)
+      ShowcaseData__Enabled: ${SHOWCASE_DATA:-false}
+      ShowcaseData__Password: ${SHOWCASE_PASSWORD:-}
       Storage__UploadsPath: /app/uploads
+      # Шифрование медданных в базе и файлов анализов (AES-256-GCM). Без ключа в Production API не стартует.
+      # ВНИМАНИЕ: потеря ключа = потеря всех медданных — храните копию отдельно от сервера (TEAM_GUIDE.md)
+      Encryption__Key: ${DATA_ENCRYPTION_KEY:-}
+      # Письма (подтверждение e-mail, сброс пароля). Без SMTP_HOST письма только пишутся в лог API
+      App__PublicUrl: ${WEB_ORIGIN:-http://localhost:3000}
+      Email__From: ${SMTP_FROM:-Healthly <no-reply@healthly.local>}
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: ${SMTP_PORT:-587}
+      Email__Smtp__Username: ${SMTP_USERNAME:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      # true — не пускать в кабинет, пока e-mail не подтверждён (включать только с настроенным SMTP)
+      Auth__RequireConfirmedEmail: ${REQUIRE_CONFIRMED_EMAIL:-false}
       # Ключи ИИ (необязательны): без них анализ документов работает как заглушка (isMock: true)
       Ai__Gemini__ApiKey: ${GEMINI_API_KEY:-}
       Ai__Groq__ApiKey: ${GROQ_API_KEY:-}

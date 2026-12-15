@@ -4,6 +4,7 @@
 import type {
   AuthResponse,
   ChangePasswordRequest,
+  ResetPasswordRequest,
   AuditEvent,
   ConfirmAnalysisRequest,
   CreateUserRequest,
@@ -222,7 +223,9 @@ async function send(path: string, options: RequestOptions = {}): Promise<Respons
 
 async function request<T>(path: string, options?: RequestOptions): Promise<T> {
   const response = await send(path, options);
-  return (response.status === 204 ? undefined : await response.json()) as T;
+  // 204 и 202 без тела (forgot-password, resend-confirmation) — ответа нет
+  const text = response.status === 204 ? '' : await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 // --- Эндпоинты ---
@@ -237,6 +240,13 @@ export const authApi = {
     request<AuthResponse>('/auth/me/password', { method: 'PUT', json: data, headers: COOKIE_TRANSPORT }),
   // Отзывает refresh-токен из cookie и удаляет cookie (access-токен истечёт сам)
   logout: () => request<void>('/auth/logout', { method: 'POST', json: {} }),
+  // Всегда 202 — даже если такого e-mail нет (сайт не раскрывает, кто зарегистрирован)
+  forgotPassword: (email: string) => request<void>('/auth/forgot-password', { method: 'POST', json: { email } }),
+  // 400 — ссылка неверная, истекла или уже использована
+  resetPassword: (data: ResetPasswordRequest) => request<void>('/auth/reset-password', { method: 'POST', json: data }),
+  confirmEmail: (token: string) => request<void>('/auth/confirm-email', { method: 'POST', json: { token } }),
+  // 202 — письмо отправлено, 204 — уже подтверждён, 429 — недавно отправляли
+  resendConfirmation: () => request<void>('/auth/resend-confirmation', { method: 'POST', json: {} }),
 };
 
 export const usersApi = {
@@ -247,7 +257,21 @@ export const usersApi = {
   remove: (id: number) => request<void>(`/users/${id}`, { method: 'DELETE' }),
   report: (id: number) => request<UserReport>(`/users/${id}/report`),
   trends: (id: number) => request<IndicatorTrend[]>(`/users/${id}/trends`),
+  // PDF-отчёт: скачивается с заголовком Authorization, поэтому через blob, а не обычной ссылкой
+  downloadReportPdf: async (id: number) => {
+    const response = await send(`/users/${id}/report/pdf`);
+    saveBlob(await response.blob(), `healthly-report-${new Date().toISOString().slice(0, 10)}.pdf`);
+  },
 };
+
+function saveBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 export const documentsApi = {
   listForUser: (userId: number) => request<MedicalDocument[]>(`/users/${userId}/documents`),
@@ -283,12 +307,7 @@ export const documentsApi = {
   // Файл нужно скачивать с заголовком Authorization, поэтому обычная ссылка не подходит
   download: async (id: number, fileName: string) => {
     const response = await send(`/documents/${id}/file`);
-    const url = URL.createObjectURL(await response.blob());
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
+    saveBlob(await response.blob(), fileName);
   },
 };
 

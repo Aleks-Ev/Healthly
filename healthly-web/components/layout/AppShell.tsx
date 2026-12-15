@@ -9,9 +9,11 @@ import { BookOpenCheck, Building2, FlaskConical, HeartHandshake, LayoutDashboard
 import { useAuth } from '@/lib/auth';
 import { RoleBadge } from '@/components/ui/Badge';
 import LanguageSwitcher from '@/components/ui/LanguageSwitcher';
+import ThemeToggle from '@/components/ui/ThemeToggle';
 import { useI18n } from '@/lib/i18n';
 import type { Dictionary } from '@/locales/en';
 import Logo from './Logo';
+import EmailConfirmBanner from './EmailConfirmBanner';
 import NotificationBell from './NotificationBell';
 import RequireAuth from './RequireAuth';
 import type { Role } from '@/types/api';
@@ -77,6 +79,7 @@ export default function AppShell({ roles, children }: AppShellProps) {
           {user && (
             <div className="flex items-center gap-2">
               <NotificationBell />
+              <ThemeToggle />
               <LanguageSwitcher className="hidden sm:block" />
               <div className="hidden 2xl:flex items-center gap-2 text-sm">
                 <span className="whitespace-nowrap font-medium">{user.fullName}</span>
@@ -123,7 +126,10 @@ export default function AppShell({ roles, children }: AppShellProps) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6 py-8">
-        <RequireAuth roles={roles}>{children}</RequireAuth>
+        <RequireAuth roles={roles}>
+          <EmailConfirmBanner />
+          {children}
+        </RequireAuth>
       </main>
     </div>
   );

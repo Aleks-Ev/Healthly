@@ -20,6 +20,25 @@ export const DEFAULT_THEME = {
 };
 
 export type LandingTheme = typeof DEFAULT_THEME;
+
+// Тёмная палитра лендинга (кнопка с луной): тот же шалфей, глубокий зелёно-графитовый фон
+export const DARK_THEME: LandingTheme = {
+  bgPrimary: '#141815',
+  bgCard: '#1e231f',
+  bgSecondary: '#1b211c',
+  bgMint: '#182019',
+  bgPanel: '#222a23',
+  bgDark: '#5d7661',
+  textPrimary: '#e4e8e2',
+  textSecondary: '#a9b1a9',
+  textMuted: '#7d867e',
+  accentGreen: '#7f8f73',
+  accentGreenHover: '#93a386',
+  accentSoft: '#4c5a4a',
+  accentMint: '#263a29',
+  accentMintText: '#b5d0b0',
+  borderLight: '#2c332d',
+};
 export type ThemeColor = keyof LandingTheme;
 
 // Пропсы любой секции лендинга

@@ -1,12 +1,13 @@
 'use client';
 
-// Первый экран (Figma «Healthily home»): заголовок с засечками, две кнопки и «арка» со сценой рассвета.
+// Первый экран (Figma «Healthily home»): заголовок с засечками, две кнопки и фото друзей на рассвете в скруглённой рамке.
 // На телефоне — как в мобильном макете: всё по центру, главная кнопка во всю ширину, под ней веточки.
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, ChevronDown, ShieldCheck, Sparkles } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { BranchPair, OliveBranch, SunriseScene } from './Botanicals';
+import { BranchPair } from './Botanicals';
 import type { SectionProps } from './theme';
 
 export default function HeroSection({ theme }: SectionProps) {
@@ -79,9 +80,16 @@ export default function HeroSection({ theme }: SectionProps) {
         <BranchPair className="py-2 sm:hidden" />
 
         <div className="hidden sm:block lg:col-span-6">
-          <div className="relative mx-auto aspect-[5/4] w-full max-w-xl overflow-hidden rounded-[40px] rounded-tl-[140px] rounded-br-[140px] shadow-[0_30px_60px_-30px_rgba(70,60,40,0.45)] lg:aspect-[11/12] lg:max-w-none">
-            <SunriseScene className="absolute inset-0 h-full w-full" />
-            <OliveBranch className="absolute -bottom-4 left-6 h-56 w-auto opacity-90" />
+          <div className="relative mx-auto aspect-[5/4] w-full max-w-xl overflow-hidden rounded-[72px] shadow-[0_30px_60px_-30px_rgba(70,60,40,0.45)] lg:aspect-[11/12] lg:max-w-none lg:rounded-[110px]">
+            {/* Фото: друзья обнимаются на рассвете (public/landing) */}
+            <Image
+              src="/landing/hero-friends.jpg"
+              alt={t.hero.photoAlt}
+              fill
+              priority
+              sizes="(min-width: 1024px) 50vw, (min-width: 640px) 576px, 0px"
+              className="object-cover object-[52%_center]"
+            />
 
             {/* «Стеклянная» плашка поверх сцены */}
             <div className="absolute bottom-8 right-6 flex max-w-[78%] items-center gap-3 rounded-2xl border border-white/50 bg-white/45 px-4 py-3 shadow-[0_8px_30px_-12px_rgba(42,48,43,0.35)] backdrop-blur-md lg:bottom-14 lg:right-8">

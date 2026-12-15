@@ -10,6 +10,7 @@ namespace HealthlyApi.Data;
 // 1. Database:MigrateOnStartup = true → применить миграции (включено в Docker; локально — dotnet ef database update).
 // 2. Во всех окружениях: администратор из SeedAdmin:Email / SeedAdmin:Password (user-secrets, в Docker — .env),
 //    если его ещё нет. Так у публичного демо-сервера (Production, без демо-аккаунтов) появляется первый админ.
+//    ShowcaseData:Enabled + ShowcaseData:Password → витринные врачи, лаборатории и пациенты с историей (ShowcaseDataSeeder).
 // 3. Только в Development:
 //    - DemoData:Enabled = true → три демо-аккаунта с историей анализов за последние 6 месяцев
 //      (глюкоза, холестерин, гемоглобин), чтобы графики Health Trends сразу показывали динамику.
@@ -64,11 +65,37 @@ public static class DbInitializer
         }
 
         await SyncReferenceValuesAsync(app, context);
+
+        // Шифрование хранимых данных: сначала проверить, что ключ тот же, которым данные уже зашифрованы,
+        // затем дошифровать то, что было сохранено до включения ключа
+        await VerifyEncryptionKeyAsync(context);
+        if (HealthlyApi.Services.Security.DataCipher.Current != null)
+        {
+            await EncryptExistingDataAsync(app.Logger, context, services.GetRequiredService<FileStorageService>());
+        }
+        else
+        {
+            app.Logger.LogWarning("Encryption:Key is not set: medical files and fields are stored WITHOUT encryption (fine for local development only)");
+        }
         // Пациентам, зарегистрированным до появления Healthly ID, — выдать код (во всех окружениях)
         await PatientCodes.AssignMissingAsync(context);
 
         var passwords = services.GetRequiredService<PasswordService>();
         await SeedAdminFromSecretsAsync(app, context, passwords);
+
+        // Витринные данные для показа проекта (в любом окружении, только если явно включены) — см. ShowcaseDataSeeder
+        if (app.Configuration.GetValue<bool>("ShowcaseData:Enabled"))
+        {
+            var showcasePassword = app.Configuration["ShowcaseData:Password"];
+            if (string.IsNullOrWhiteSpace(showcasePassword) || showcasePassword.Length < 8)
+            {
+                app.Logger.LogWarning("ShowcaseData:Enabled is true, but ShowcaseData:Password is missing or shorter than 8 characters; showcase data skipped");
+            }
+            else
+            {
+                await ShowcaseDataSeeder.SeedAsync(app.Logger, context, passwords, services.GetRequiredService<FileStorageService>(), showcasePassword);
+            }
+        }
 
         if (!app.Environment.IsDevelopment())
         {
@@ -109,6 +136,7 @@ public static class DbInitializer
             FullName = "Deniz Lab",
             Role = Roles.LabStaff,
             LaboratoryId = laboratory.Id,
+            EmailConfirmedAt = DateTime.UtcNow,
         };
         staff.PasswordHash = passwords.Hash(staff, LabStaffPassword);
         context.Users.Add(staff);
@@ -159,6 +187,7 @@ public static class DbInitializer
                 Workplace = doctor.Workplace,
                 Bio = doctor.Bio,
                 Languages = doctor.Languages,
+                EmailConfirmedAt = DateTime.UtcNow,
             };
             user.PasswordHash = passwords.Hash(user, DoctorPassword);
             context.Users.Add(user);
@@ -230,6 +259,74 @@ public static class DbInitializer
         logger.LogInformation("Demo care connections created for {Email}", PatientEmail);
     }
 
+    // Включили шифрование на базе, где уже есть данные: шифруем старые открытые значения и файлы.
+    // Ищем строки без префикса "enc1:" обычным SQL и пересохраняем через EF — конвертер (AppDbContext.Encrypted) шифрует при записи.
+    // Повторный запуск ничего не делает: всё уже зашифровано
+    // Понятная ошибка при старте вместо AuthenticationTagMismatchException посреди запроса:
+    // в базе уже есть зашифрованные значения, а ключа нет или он другой (перепутали .env, потеряли ключ)
+    public static async Task VerifyEncryptionKeyAsync(AppDbContext context)
+    {
+        var sample = await context.Database
+            .SqlQueryRaw<string>("SELECT \"Value\" AS \"Value\" FROM \"TestResults\" WHERE \"Value\" LIKE 'enc1:%' " +
+                                 "UNION ALL SELECT \"PhoneNumber\" FROM \"Users\" WHERE \"PhoneNumber\" LIKE 'enc1:%' LIMIT 1")
+            .FirstOrDefaultAsync();
+        if (sample == null)
+        {
+            return;
+        }
+
+        var cipher = HealthlyApi.Services.Security.DataCipher.Current
+            ?? throw new InvalidOperationException(
+                "The database contains encrypted medical data, but Encryption:Key (DATA_ENCRYPTION_KEY) is not set. Set the key the data was encrypted with.");
+        try
+        {
+            cipher.DecryptField(sample);
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            throw new InvalidOperationException(
+                "Encryption:Key (DATA_ENCRYPTION_KEY) does not match the key the medical data was encrypted with. " +
+                "Restore the original key from your backup — with another key the data cannot be read.");
+        }
+    }
+
+    private static async Task EncryptExistingDataAsync(ILogger logger, AppDbContext context, FileStorageService storage)
+    {
+        var rows = 0;
+        rows += await EncryptColumnsAsync<TestResult>(context, "TestResults", ["Value"]);
+        rows += await EncryptColumnsAsync<User>(context, "Users", ["PhoneNumber"]);
+        rows += await EncryptColumnsAsync<ChatMessage>(context, "ChatMessages", ["Content"]);
+        rows += await EncryptColumnsAsync<DocumentAnalysis>(context, "DocumentAnalyses", ["Summary", "AnonymizedText", "Indicators"]);
+        var files = await storage.EncryptPlaintextFilesAsync();
+        if (rows > 0 || files > 0)
+        {
+            logger.LogInformation("Encrypted existing data: {Rows} database rows, {Files} files", rows, files);
+        }
+    }
+
+    private static async Task<int> EncryptColumnsAsync<T>(AppDbContext context, string table, string[] columns) where T : class
+    {
+        // Имена таблиц и колонок — константы из кода выше, не ввод пользователя
+        var condition = string.Join(" OR ", columns.Select(c => $"(\"{c}\" <> '' AND \"{c}\" NOT LIKE '{HealthlyApi.Services.Security.DataCipher.FieldPrefix}%')"));
+#pragma warning disable EF1002
+        var ids = await context.Database.SqlQueryRaw<int>($"SELECT \"Id\" AS \"Value\" FROM \"{table}\" WHERE {condition}").ToListAsync();
+#pragma warning restore EF1002
+        foreach (var chunk in ids.Chunk(500))
+        {
+            var entities = await context.Set<T>().Where(e => chunk.Contains(EF.Property<int>(e, "Id"))).ToListAsync();
+            foreach (var entity in entities)
+            {
+                foreach (var column in columns)
+                {
+                    context.Entry(entity).Property(column).IsModified = true;
+                }
+            }
+            await context.SaveChangesAsync();
+            context.ChangeTracker.Clear();
+        }
+        return ids.Count;
+    }
+
     // Справочник норм: Data/reference-values.csv → таблица ReferenceMedicalValues (во всех окружениях, при каждом запуске).
     // Таблица целиком заменяется содержимым файла в одной транзакции: файл — единственный источник норм,
     // на строки справочника ничего не ссылается. Ошибка в файле останавливает запуск (см. ReferenceValuesCsv)
@@ -273,7 +370,7 @@ public static class DbInitializer
             return;
         }
 
-        var admin = new User { Email = email, FullName = "Administrator", Role = Roles.Admin };
+        var admin = new User { Email = email, FullName = "Administrator", Role = Roles.Admin, EmailConfirmedAt = DateTime.UtcNow };
         admin.PasswordHash = passwords.Hash(admin, password);
 
         context.Users.Add(admin);
@@ -301,6 +398,7 @@ public static class DbInitializer
                     DateOfBirth = new DateOnly(1992, 4, 18),
                     City = TestingCities.Istanbul,
                     ConsentsAcceptedAt = DateTime.UtcNow,
+                    EmailConfirmedAt = DateTime.UtcNow,
                 },
                 PatientPassword,
                 Glucose: [6.3m, 6.0m, 6.1m, 5.7m, 5.3m, 5.0m],
@@ -323,6 +421,7 @@ public static class DbInitializer
                     DateOfBirth = new DateOnly(1981, 9, 3),
                     City = TestingCities.Ankara,
                     ConsentsAcceptedAt = DateTime.UtcNow,
+                    EmailConfirmedAt = DateTime.UtcNow,
                 },
                 DoctorPassword,
                 Glucose: [4.9m, 5.1m, 4.8m, 5.0m, 5.2m, 4.9m],
@@ -343,6 +442,7 @@ public static class DbInitializer
                     DateOfBirth = new DateOnly(1988, 12, 11),
                     City = TestingCities.Izmir,
                     ConsentsAcceptedAt = DateTime.UtcNow,
+                    EmailConfirmedAt = DateTime.UtcNow,
                 },
                 AdminPassword,
                 Glucose: [5.2m, 5.4m, 5.3m, 5.6m, 5.8m, 5.9m],

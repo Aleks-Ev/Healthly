@@ -19,7 +19,8 @@ public record ReportIndicator(
     bool IsCritical,
     DateTime MeasuredAt,
     int MeasurementsCount,
-    int DocumentId);
+    int DocumentId,
+    string Description); // пояснение из справочника норм («что это и зачем»), пусто — показателя нет в справочнике
 
 // GET /api/users/{id}/trends — история числовых значений одного показателя для графика
 public record IndicatorTrend(
@@ -28,7 +29,8 @@ public record IndicatorTrend(
     string ReferenceRange,
     double? ReferenceMin, // null — нижней границы нет (или диапазон не числовой)
     double? ReferenceMax,
-    List<TrendPoint> Points);
+    List<TrendPoint> Points,
+    string Description);
 
 // Одно измерение: дата документа и значение
 public record TrendPoint(

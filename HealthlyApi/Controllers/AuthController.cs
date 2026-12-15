@@ -6,6 +6,7 @@ using HealthlyApi.Data;
 using HealthlyApi.Dtos;
 using HealthlyApi.Models;
 using HealthlyApi.Services;
+using HealthlyApi.Services.Email;
 
 namespace HealthlyApi.Controllers;
 
@@ -18,13 +19,23 @@ public class AuthController : ControllerBase
     private readonly PasswordService _passwords;
     private readonly TokenService _tokens;
     private readonly RefreshTokenService _refreshTokens;
+    private readonly UserTokenService _userTokens;
+    private readonly EmailQueue _emails;
+    private readonly IConfiguration _configuration;
 
-    public AuthController(AppDbContext context, PasswordService passwords, TokenService tokens, RefreshTokenService refreshTokens)
+    // Повторное письмо того же типа — не чаще раза в минуту на пользователя (защита от «бомбардировки» ящика)
+    private static readonly TimeSpan EmailCooldown = TimeSpan.FromMinutes(1);
+
+    public AuthController(AppDbContext context, PasswordService passwords, TokenService tokens, RefreshTokenService refreshTokens,
+        UserTokenService userTokens, EmailQueue emails, IConfiguration configuration)
     {
         _context = context;
         _passwords = passwords;
         _tokens = tokens;
         _refreshTokens = refreshTokens;
+        _userTokens = userTokens;
+        _emails = emails;
+        _configuration = configuration;
     }
 
     /// <summary>Register a new patient account</summary>
@@ -33,6 +44,7 @@ public class AuthController : ControllerBase
     /// cookie option for browsers), so the app can log the user in immediately.
     /// <c>dateOfBirth</c> is <c>YYYY-MM-DD</c> (the user must be 18–120 years old); <c>gender</c> is <c>Female</c>, <c>Male</c> or <c>Other</c>;
     /// <c>city</c> is one of: Istanbul, Ankara, Izmir, Antalya, Bursa, Adana, Gaziantep, Konya.
+    /// A confirmation e-mail is sent to the address (link valid for 48 hours); until it is confirmed, <c>emailConfirmed</c> is <c>false</c>.
     /// </remarks>
     /// <response code="201">Account created; the response contains the access and refresh tokens and the user profile.</response>
     /// <response code="400">Validation failed; see <c>errors</c> for messages per field.</response>
@@ -82,6 +94,7 @@ public class AuthController : ControllerBase
 
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
+        await SendConfirmationAsync(user);
 
         return CreatedAtAction(nameof(Me), null, await CreateAuthResponseAsync(user, RefreshTokenCookie.IsRequested(Request)));
     }
@@ -98,6 +111,7 @@ public class AuthController : ControllerBase
     /// <response code="200">Logged in.</response>
     /// <response code="400">Email or password is missing or malformed.</response>
     /// <response code="401">Invalid email or password.</response>
+    /// <response code="403">The e-mail is not confirmed yet (only when the server requires confirmed e-mails, <c>Auth:RequireConfirmedEmail</c>).</response>
     /// <response code="429">Too many attempts from this address, or the account is locked for 15 minutes after 5 wrong
     /// passwords in a row; wait for the time in <c>Retry-After</c> (seconds).</response>
     [HttpPost("login")]
@@ -137,7 +151,149 @@ public class AuthController : ControllerBase
         {
             await _context.SaveChangesAsync();
         }
+
+        // Строгий режим (по умолчанию выключен): без подтверждённого e-mail не входить. Проверяем ПОСЛЕ пароля —
+        // иначе по ответу можно было бы узнать, что адрес зарегистрирован
+        if (user.EmailConfirmedAt == null && _configuration.GetValue<bool>("Auth:RequireConfirmedEmail"))
+        {
+            await SendConfirmationAsync(user);
+            return Problem(detail: "Confirm your e-mail first: we have sent you a new link.", statusCode: StatusCodes.Status403Forbidden);
+        }
         return await CreateAuthResponseAsync(user, RefreshTokenCookie.IsRequested(Request));
+    }
+
+    /// <summary>Request a password reset link</summary>
+    /// <remarks>
+    /// Sends an e-mail with a one-time link to choose a new password (valid for 30 minutes; a newer link cancels older ones).
+    /// Always returns <c>202</c>, whether or not the e-mail is registered, so the response does not reveal which addresses have accounts.
+    /// The link opens <c>/reset-password?token=…</c> on the website; mobile apps can open the same page.
+    /// </remarks>
+    /// <response code="202">If the account exists, the e-mail is on its way.</response>
+    /// <response code="400">The e-mail is missing or malformed.</response>
+    /// <response code="429">Too many requests from this address; wait for the time in <c>Retry-After</c> (seconds).</response>
+    [HttpPost("forgot-password")]
+    [EnableRateLimiting(RateLimiting.EmailLinks)]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordRequest request)
+    {
+        var email = UserMappings.NormalizeEmail(request.Email);
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+        if (user != null && !await RecentlySentAsync(user, UserTokenPurposes.ResetPassword))
+        {
+            var token = await _userTokens.CreateAsync(user, UserTokenPurposes.ResetPassword);
+            _emails.Enqueue(EmailTemplates.ResetPassword(user.Email, FirstName(user), SiteLink("/reset-password", token), UserTokenService.ResetPasswordLifetime));
+        }
+        return Accepted();
+    }
+
+    /// <summary>Set a new password with the link from the e-mail</summary>
+    /// <remarks>
+    /// <c>token</c> is the <c>token</c> parameter of the link. The link works once. On success all sessions of the user end
+    /// (every refresh token is revoked), the account lockout is cleared and the e-mail counts as confirmed; then log in with the new password.
+    /// </remarks>
+    /// <response code="204">Password changed.</response>
+    /// <response code="400">Validation failed, or the link is invalid, already used or expired.</response>
+    [HttpPost("reset-password")]
+    [EnableRateLimiting(RateLimiting.Auth)]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordRequest request)
+    {
+        var user = await _userTokens.ConsumeAsync(request.Token, UserTokenPurposes.ResetPassword);
+        if (user == null)
+        {
+            return InvalidLink();
+        }
+
+        user.PasswordHash = _passwords.Hash(user, request.NewPassword);
+        LoginLockout.Reset(user);
+        user.EmailConfirmedAt ??= DateTime.UtcNow; // ссылка пришла на этот ящик — значит, адрес настоящий
+        await _context.SaveChangesAsync();
+        await _refreshTokens.RevokeAllAsync(user.Id);
+        return NoContent();
+    }
+
+    /// <summary>Confirm the e-mail address with the link from the e-mail</summary>
+    /// <remarks><c>token</c> is the <c>token</c> parameter of the link (<c>/verify-email?token=…</c>). Confirming twice is fine.</remarks>
+    /// <response code="204">E-mail confirmed.</response>
+    /// <response code="400">The link is invalid, already used or expired — request a new one with <c>POST /api/auth/resend-confirmation</c>.</response>
+    [HttpPost("confirm-email")]
+    [EnableRateLimiting(RateLimiting.Auth)]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ConfirmEmail(ConfirmEmailRequest request)
+    {
+        var user = await _userTokens.ConsumeAsync(request.Token, UserTokenPurposes.ConfirmEmail);
+        if (user == null)
+        {
+            return InvalidLink();
+        }
+        user.EmailConfirmedAt ??= DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
+    /// <summary>Send the confirmation e-mail again</summary>
+    /// <remarks>For the logged-in user whose e-mail is not confirmed yet; at most one e-mail per minute. Already confirmed → <c>204</c> without an e-mail.</remarks>
+    /// <response code="202">The e-mail is on its way.</response>
+    /// <response code="204">The e-mail is already confirmed.</response>
+    /// <response code="401">The access token is missing, invalid or expired.</response>
+    /// <response code="429">A confirmation e-mail was sent less than a minute ago.</response>
+    [HttpPost("resend-confirmation")]
+    [Authorize]
+    [EnableRateLimiting(RateLimiting.EmailLinks)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ResendConfirmation()
+    {
+        var user = await FindCurrentUserAsync(tracking: true);
+        if (user == null)
+        {
+            return Unauthorized();
+        }
+        if (user.EmailConfirmedAt != null)
+        {
+            return NoContent();
+        }
+        if (await RecentlySentAsync(user, UserTokenPurposes.ConfirmEmail))
+        {
+            return Problem(detail: "We have just sent you an e-mail. Please wait a minute before asking for another one.", statusCode: StatusCodes.Status429TooManyRequests);
+        }
+        await SendConfirmationAsync(user);
+        return Accepted();
+    }
+
+    private async Task SendConfirmationAsync(User user)
+    {
+        var token = await _userTokens.CreateAsync(user, UserTokenPurposes.ConfirmEmail);
+        _emails.Enqueue(EmailTemplates.ConfirmEmail(user.Email, FirstName(user), SiteLink("/verify-email", token), UserTokenService.ConfirmEmailLifetime));
+    }
+
+    private async Task<bool> RecentlySentAsync(User user, string purpose) =>
+        await _userTokens.LastCreatedAtAsync(user.Id, purpose) is { } last && DateTime.UtcNow - last < EmailCooldown;
+
+    private ActionResult InvalidLink()
+    {
+        ModelState.AddModelError("token", "This link is invalid, has already been used or has expired. Please request a new one.");
+        return ValidationProblem(ModelState);
+    }
+
+    private static string FirstName(User user) => user.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? user.FullName;
+
+    // Ссылка на страницу сайта: App:PublicUrl (в Docker — WEB_ORIGIN), иначе первый адрес из Cors:Origins
+    private string SiteLink(string path, string token)
+    {
+        var baseUrl = _configuration["App:PublicUrl"] is { Length: > 0 } url
+            ? url
+            : _configuration.GetSection("Cors:Origins").Get<string[]>()?.FirstOrDefault() ?? "http://localhost:3000";
+        return $"{baseUrl.TrimEnd('/')}{path}?token={Uri.EscapeDataString(token)}";
     }
 
     private ObjectResult InvalidCredentials() =>

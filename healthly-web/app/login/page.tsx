@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import AuthLayout, { AuthSwitchLink } from '@/components/layout/AuthLayout';
@@ -65,6 +66,11 @@ export default function LoginPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <div className="-mt-2 text-right">
+          <Link href="/forgot-password" className="text-sm font-medium text-[#5f6b57] hover:text-[#2f3530] hover:underline">
+            {t.account.forgotLink}
+          </Link>
+        </div>
         {error && <Alert>{error}</Alert>}
         <Button type="submit" className="w-full rounded-xl! py-4! text-[15px]! shadow-[0_10px_22px_-14px_rgba(70,82,64,0.9)]" isLoading={isSubmitting}>
           {l.submit}

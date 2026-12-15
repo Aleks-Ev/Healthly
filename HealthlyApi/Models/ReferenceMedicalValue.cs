@@ -37,6 +37,8 @@ public class ReferenceMedicalValue
 
     // Откуда взята норма и кто из врачей её проверил. Пустой ReviewedBy — черновик, ещё не проверен
     public string Source { get; set; } = string.Empty;
+    // Пояснение для пациента простыми словами: что это за анализ и зачем его сдают (без чисел — числа в Min/Max)
+    public string Description { get; set; } = string.Empty;
     public string ReviewedBy { get; set; } = string.Empty;
     public DateOnly? ReviewedAt { get; set; }
 

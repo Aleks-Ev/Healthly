@@ -74,7 +74,8 @@ public class LoginLockoutEndpointTests
     {
         var jwt = Options.Create(new JwtOptions { Issuer = "test", Audience = "test", Key = new string('k', 64) });
         var services = new ServiceCollection().AddLogging().AddMvcCore().Services.BuildServiceProvider();
-        return new AuthController(db, new PasswordService(), new TokenService(jwt), new RefreshTokenService(db, jwt, NullLogger<RefreshTokenService>.Instance))
+        return new AuthController(db, new PasswordService(), new TokenService(jwt), new RefreshTokenService(db, jwt, NullLogger<RefreshTokenService>.Instance),
+            new UserTokenService(db), new HealthlyApi.Services.Email.EmailQueue(), new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestServices = services } },
         };
