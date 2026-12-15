@@ -45,6 +45,7 @@ const en = {
     trust: 'Science-led. Human at heart.',
     badgeEyebrow: 'Your health is our priority',
     badgeTitle: 'Helps you to find your way',
+    photoAlt: 'Four friends hugging on a hilltop at sunrise',
     explore: 'Explore a clearer kind of care',
   },
   features: {
@@ -132,6 +133,7 @@ const en = {
     cta: 'Start Testing',
     note: 'Already have results? Bring them with you. Your journey starts there, too.',
     badgeTitle: 'A deeper look at your everyday health.',
+    photoAlt: 'A doctor showing a patient scan results on a tablet',
     badgeText: 'Thoughtful testing. Meaningful understanding.',
   },
   analyses: {

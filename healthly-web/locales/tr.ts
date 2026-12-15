@@ -46,6 +46,7 @@ const tr: Dictionary = {
     trust: 'Bilime dayalı. Özünde insan.',
     badgeEyebrow: 'Önceliğimiz sağlığınız',
     badgeTitle: 'Yolunuzu bulmanıza yardım eder',
+    photoAlt: 'Gün doğumunda tepede sarılan dört arkadaş',
     explore: 'Daha anlaşılır bir bakımı keşfedin',
   },
   features: {
@@ -133,6 +134,7 @@ const tr: Dictionary = {
     cta: 'Teste Başla',
     note: 'Sonuçlarınız zaten var mı? Onları getirin. Yolculuğunuz oradan da başlar.',
     badgeTitle: 'Günlük sağlığınıza daha derin bir bakış.',
+    photoAlt: 'Tablette hastaya tarama sonuçlarını gösteren bir doktor',
     badgeText: 'Özenli test. Anlamlı kavrayış.',
   },
   analyses: {
